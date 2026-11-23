@@ -91,7 +91,10 @@ private:
                             AttackChain *const chain,
                             const uint32_t game_frame);
     static void track_chains();
-    static void report_throw_connection(const PlayerFrame *const attacker, AttackChain *const chain, const bool p2);
+    static void report_throw_connection(const PlayerFrame *const attacker,
+                                        const PlayerFrame *const defender,
+                                        AttackChain *const chain,
+                                        bool p2);
     static void report_throw_connections();
     static bool new_connection(const PlayerFrame *const previous, const PlayerFrame *const current);
     static bool left_before_hitbox(const PlayerFrame *const previous,
@@ -110,6 +113,7 @@ private:
     static void handle_knock_down(const PlayerFrame *const defender, AttackChain *const chain);
     static void handle_knock_downs();
     static void handle_connection();
+    static void log_pending_reactions();
     static void handle_whiff(const PlayerFrame *const attacker, AttackChain *const chain, const bool p2);
     static void handle_whiffs();
     static void handle_distance();

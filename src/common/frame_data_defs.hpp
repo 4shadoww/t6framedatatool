@@ -88,6 +88,9 @@ struct AttackChain {
     uint32_t anim_start;
     // Game frame of the first connection, zero until a hit lands
     uint32_t first_connection;
+    uint32_t connection_frame;
+    int32_t connection_move_index;
+    bool reaction_logged;
     uint32_t first_active_frame;
     uint32_t last_active_frame;
     HitLevel hit_level;

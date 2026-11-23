@@ -42,7 +42,9 @@ void FrameDataViewModel::on_frame_data(const FrameDataPoint &frame_data) {
     m_model.corrected = false;
 
     const PlayerFrameData &local = frame_data.player_side == PlayerSide::LEFT ? frame_data.p1 : frame_data.p2;
-    log_info("local player: P%d, startup frames: %d (%d~%d), hit level: %d, damage: %u, frame advantage: %d, KD: %d",
+    const PlayerFrameData &opponent = frame_data.player_side == PlayerSide::LEFT ? frame_data.p2 : frame_data.p1;
+    log_info("local player: P%d, startup frames: %d (%d~%d), hit level: %d, damage: %u, frame advantage: %d, "
+             "free frame: %u, opponent free frame: %u, KD: %d",
              frame_data.player_side == PlayerSide::LEFT ? 1 : 2,
              local.startup_frames,
              local.first_active_frame,
@@ -50,16 +52,28 @@ void FrameDataViewModel::on_frame_data(const FrameDataPoint &frame_data) {
              static_cast<int>(local.hit_level),
              local.damage,
              local.frame_advantage,
+             local.free_frame,
+             opponent.free_frame,
              local.knock_down);
 }
 void FrameDataViewModel::on_frame_data_correction(const FrameDataPoint &frame_data) {
-    if (frame_data.game_frame != m_model.frame_data.game_frame) {
+    if (frame_data.game_frame != m_model.frame_data.game_frame &&
+        frame_data.game_frame != m_model.frame_data.game_frame + 1) {
         return;
     }
 
     m_model.last_update = std::chrono::steady_clock::now().time_since_epoch().count();
     m_model.frame_data = frame_data;
     m_model.corrected = true;
+
+    const PlayerFrameData &local = frame_data.player_side == PlayerSide::LEFT ? frame_data.p1 : frame_data.p2;
+    const PlayerFrameData &opponent = frame_data.player_side == PlayerSide::LEFT ? frame_data.p2 : frame_data.p1;
+    log_info("corrected local player: P%d, frame advantage: %d, free frame: %u, opponent free frame: %u, KD: %d",
+             frame_data.player_side == PlayerSide::LEFT ? 1 : 2,
+             local.frame_advantage,
+             local.free_frame,
+             opponent.free_frame,
+             local.knock_down);
 }
 
 void FrameDataViewModel::on_damage_dealt(const uint32_t damage, const PlayerSide side) {

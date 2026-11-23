@@ -269,19 +269,21 @@ void FrameDataAnalyser::track_chains() {
 }
 
 void FrameDataAnalyser::report_throw_connection(const PlayerFrame *const attacker,
+                                                const PlayerFrame *const defender,
                                                 AttackChain *const chain,
                                                 const bool p2) {
     if (!is_throw_move(attacker) || chain->reported || chain->first_connection == 0) {
         return;
     }
 
-    report_chain(chain, p2, attacker->move.cancel_startup);
+    chain->defender_free = chain->connection_frame + defender->recovery_frames;
+    report_chain(chain, p2, attacker->recovery_frames);
 }
 
 void FrameDataAnalyser::report_throw_connections() {
     const GameFrame *const current = m_frame_buffer.head();
-    report_throw_connection(&current->p1, &m_p1_chain, false);
-    report_throw_connection(&current->p2, &m_p2_chain, true);
+    report_throw_connection(&current->p1, &current->p2, &m_p1_chain, false);
+    report_throw_connection(&current->p2, &current->p1, &m_p2_chain, true);
 }
 
 bool FrameDataAnalyser::new_connection(const PlayerFrame *const previous, const PlayerFrame *const current) {
@@ -368,6 +370,7 @@ void FrameDataAnalyser::report_chain(AttackChain *const chain, const bool p2, co
 // Records the defender's recovery on a hit. Called before the chain is updated
 // for this frame, so the chain still describes the move that was active when
 // the hit landed.
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 void FrameDataAnalyser::calculate_connection(const GameFrame *const previous,
                                              const GameFrame *const current,
                                              const bool p2) {
@@ -385,8 +388,23 @@ void FrameDataAnalyser::calculate_connection(const GameFrame *const previous,
     const bool throw_move = is_throw_move(attacker);
 
     if (m_logging) {
+        const PlayerFrame *const previous_defender = p2 ? &previous->p1 : &previous->p2;
         log_info("MARK CONNECTION P%d: %u", p2 ? 2 : 1, frame);
+        log_info("CONNECTION P%d frame %u attacker state %d move index %d hit level %u damage %u defender state %d "
+                 "previous state %d move index %d start %u cancel %u",
+                 p2 ? 2 : 1,
+                 frame,
+                 attacker->state,
+                 attacker->move.index,
+                 attacker->move.hit_level,
+                 attacker->move.damage,
+                 defender->state,
+                 previous_defender->state,
+                 defender->move.index,
+                 defender->move.start_frame,
+                 defender->move.cancel_startup);
     }
+    log_current_move_hit_conditions(p2 ? 2 : 1, frame, attacker->move.index);
 
     if (chain->start_frame == 0 || attacker->move.index < 0) {
         log_debug("connection without tracked attack");
@@ -403,7 +421,25 @@ void FrameDataAnalyser::calculate_connection(const GameFrame *const previous,
         chain->first_connection = frame;
     }
 
+    chain->connection_frame = frame;
+    chain->connection_move_index = attacker->move.index;
+    chain->reaction_logged = false;
+
+    int reaction_idle = -1;
+    if (!throw_move && defender->move.index >= 0 && defender->move.start_frame >= chain->connection_frame) {
+        reaction_idle = log_connection_reaction(p2 ? 2 : 1,
+                                                attacker->move.index,
+                                                frame,
+                                                defender->move.index,
+                                                defender->move.start_frame,
+                                                defender->move.cancel_startup);
+        chain->reaction_logged = true;
+    }
+
     chain->defender_free = defender->move.start_frame + defender->move.cancel_startup;
+    if (reaction_idle >= 0 && defender->move.cancel_startup == 0) {
+        chain->defender_free = defender->move.start_frame + static_cast<uint32_t>(reaction_idle);
+    }
     chain->knock_down = is_knockdown(defender);
     chain->reported = false;
 
@@ -466,6 +502,52 @@ void FrameDataAnalyser::handle_connection() {
     if (new_connection(&previous->p2, &current->p2)) {
         calculate_connection(previous, current, true);
     }
+}
+
+void FrameDataAnalyser::log_pending_reactions() {
+    const GameFrame *const current = m_frame_buffer.head();
+    if (current == nullptr) {
+        return;
+    }
+
+    const auto check = [&](AttackChain &chain, const PlayerFrame &defender, const int attacker_player)
+    {
+        if (chain.reaction_logged || chain.first_connection == 0) {
+            return;
+        }
+        if (defender.move.index < 0 || defender.move.start_frame < chain.connection_frame) {
+            return;
+        }
+        const int reaction_idle = log_connection_reaction(attacker_player,
+                                                          chain.connection_move_index,
+                                                          chain.connection_frame,
+                                                          defender.move.index,
+                                                          defender.move.start_frame,
+                                                          defender.move.cancel_startup);
+        chain.reaction_logged = true;
+        if (reaction_idle < 0) {
+            return;
+        }
+        if (defender.move.cancel_startup == 0) {
+            chain.defender_free = defender.move.start_frame + static_cast<uint32_t>(reaction_idle);
+        }
+        if (!chain.has_reported_data) {
+            return;
+        }
+        FrameDataPoint &data = chain.reported_data;
+        PlayerFrameData &attacker_data = attacker_player == 1 ? data.p1 : data.p2;
+        PlayerFrameData &defender_data = attacker_player == 1 ? data.p2 : data.p1;
+        defender_data.free_frame = chain.defender_free;
+        const int32_t advantage =
+            static_cast<int32_t>(defender_data.free_frame) - static_cast<int32_t>(attacker_data.free_frame);
+        attacker_data.frame_advantage = advantage;
+        defender_data.frame_advantage = -advantage;
+        data.game_frame = chain.connection_frame + 1;
+        EventBus::dispatch(FrameDataCorrectionEvent{data});
+    };
+
+    check(m_p1_chain, current->p2, 1);
+    check(m_p2_chain, current->p1, 2);
 }
 
 void FrameDataAnalyser::update_throw_damage(const PlayerFrame *const attacker, AttackChain *const chain) {
@@ -624,6 +706,7 @@ bool FrameDataAnalyser::process_frame(GameFrame state) {
     m_frame_buffer.push(state);
 
     handle_connection();
+    log_pending_reactions();
     update_throw_damages();
     handle_knock_downs();
     track_chains();

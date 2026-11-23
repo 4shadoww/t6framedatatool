@@ -115,6 +115,15 @@ int read_raw_player_input(struct RawPlayerInput *input);
  */
 int read_raw_player2_input(struct RawPlayerInput *input);
 
+void log_current_move_hit_conditions(int player, uint32_t game_frame, int expected_move_index);
+
+int log_connection_reaction(int attacker_player,
+                            int move_index,
+                            uint32_t connection_frame,
+                            int defender_move_index,
+                            uint32_t defender_start,
+                            uint32_t defender_cancel);
+
 /*
  * Read whether the game is in practice mode
  * @return true when in practice, false otherwise or on error

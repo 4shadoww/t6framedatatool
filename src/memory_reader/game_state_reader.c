@@ -46,6 +46,9 @@ struct Player {
     uint32_t cancel_count;
     struct Cancel *group_cancel;
     uint32_t group_cancel_count;
+    // Tracks move indices whose static structs were already logged
+    bool *logged_moves;
+    uint32_t logged_move_count;
     // Move pointer is only set while a move is queued, so the current move is kept here
     ps3address current_move;
     struct Player *current_owner;
@@ -159,6 +162,15 @@ static int load_player_tables(struct Player *player) {
                    move_fields,
                    move_field_count) == READ_ERROR) {
         return READ_ERROR;
+    }
+    free(player->logged_moves);
+    player->logged_moves = NULL;
+    player->logged_move_count = 0;
+    if (player->move_count > 0) {
+        player->logged_moves = calloc(player->move_count, sizeof(bool));
+        if (player->logged_moves != NULL) {
+            player->logged_move_count = player->move_count;
+        }
     }
     if (load_table((void **) &player->hit_condition,
                    &player->hit_condition_count,
@@ -409,21 +421,25 @@ static const struct Cancel *reaction_idle_cancel(const struct Player *owner, uin
     return idle_cancel(owner, owner->move[index].cancel_addr);
 }
 
-static void log_reaction_move(const struct Player *owner, const char *name, uint16_t move_id) {
-    const struct Cancel *cancel = reaction_idle_cancel(owner, move_id);
-    if (cancel == NULL) {
-        log_info("    %s = %u (0x%04x) no idle cancel", name, move_id, move_id);
-        return;
-    }
-    log_info("    %s = %u (0x%04x) move %d idle starting_frame %u",
+static void
+log_reaction_move(const struct Player *owner, const struct Player *defender, const char *name, uint16_t move_id) {
+    const int owner_index = alias_move_index(owner, move_id);
+    const int defender_index = defender != NULL ? alias_move_index(defender, move_id) : owner_index;
+    const struct Cancel *owner_cancel = reaction_idle_cancel(owner, move_id);
+    const struct Cancel *defender_cancel = defender != NULL ? reaction_idle_cancel(defender, move_id) : owner_cancel;
+
+    log_info("    %s = %u (0x%04x) owner move %d idle %d, defender move %d idle %d",
              name,
              move_id,
              move_id,
-             alias_move_index(owner, move_id),
-             cancel->starting_frame);
+             owner_index,
+             owner_cancel != NULL ? (int) owner_cancel->starting_frame : -1,
+             defender_index,
+             defender_cancel != NULL ? (int) defender_cancel->starting_frame : -1);
 }
 
-static void log_reactions(const struct Player *owner, const struct Reactions *reactions) {
+static void
+log_reactions(const struct Player *owner, const struct Player *defender, const struct Reactions *reactions) {
     char struct_string[STRUCT_STRING_SIZE];
     format_refl_struct(struct_string,
                        STRUCT_STRING_SIZE,
@@ -433,13 +449,21 @@ static void log_reactions(const struct Player *owner, const struct Reactions *re
                        reactions_field_count);
     log_info("%s", struct_string);
     log_info("reaction moves:");
-    log_reaction_move(owner, "standing_moveid", reactions->standing_moveid);
-    log_reaction_move(owner, "default_moveid", reactions->default_moveid);
-    log_reaction_move(owner, "crouch_moveid", reactions->crouch_moveid);
-    log_reaction_move(owner, "counterhit_moveid", reactions->counterhit_moveid);
-    log_reaction_move(owner, "crouch_counterhit_moveid", reactions->crouch_counterhit_moveid);
-    log_reaction_move(owner, "block_moveid", reactions->block_moveid);
-    log_reaction_move(owner, "crouch_block_moveid", reactions->crouch_block_moveid);
+    log_reaction_move(owner, defender, "standing_moveid", reactions->standing_moveid);
+    log_reaction_move(owner, defender, "default_moveid", reactions->default_moveid);
+    log_reaction_move(owner, defender, "crouch_moveid", reactions->crouch_moveid);
+    log_reaction_move(owner, defender, "counterhit_moveid", reactions->counterhit_moveid);
+    log_reaction_move(owner, defender, "crouch_counterhit_moveid", reactions->crouch_counterhit_moveid);
+    log_reaction_move(owner, defender, "block_moveid", reactions->block_moveid);
+    log_reaction_move(owner, defender, "crouch_block_moveid", reactions->crouch_block_moveid);
+    log_reaction_move(owner, defender, "left_side_moveid", reactions->left_side_moveid);
+    log_reaction_move(owner, defender, "crouch_left_side_moveid", reactions->crouch_left_side_moveid);
+    log_reaction_move(owner, defender, "right_side_moveid", reactions->right_side_moveid);
+    log_reaction_move(owner, defender, "crouch_right_side_moveid", reactions->crouch_right_side_moveid);
+    log_reaction_move(owner, defender, "backturned_moveid", reactions->backturned_moveid);
+    log_reaction_move(owner, defender, "crouch_backturned_moveid", reactions->crouch_backturned_moveid);
+    log_reaction_move(owner, defender, "wallslump_moveid", reactions->wallslump_moveid);
+    log_reaction_move(owner, defender, "downed_moveid", reactions->downed_moveid);
 }
 
 static const struct Requirement *preloaded_requirement(const struct Player *owner, ps3address guest) {
@@ -602,9 +626,30 @@ static const struct HitCondition *preloaded_hit_condition(const struct Player *o
     return index < 0 ? NULL : &owner->hit_condition[index];
 }
 
+static void log_requirements(const struct Player *owner, const ps3address requirements_addr) {
+    const struct Requirement *requirement = preloaded_requirement(owner, requirements_addr);
+    if (requirement == NULL) {
+        log_info("    requirements: unresolved");
+        return;
+    }
+
+    const struct Requirement *end = owner->requirement + owner->requirement_count;
+    uint32_t index = 0;
+    while (requirement < end) {
+        if (requirement->condition == REQUIREMENT_END) {
+            log_info("    requirement %u: END", index);
+            break;
+        }
+        log_info("    requirement %u: condition %u param %u", index, requirement->condition, requirement->param);
+        requirement++;
+        index++;
+    }
+}
+
 // Resolves one hit condition row. Returns the row's first requirement condition in *condition.
 static int read_hit_condition(const struct Player *fighter,
                               const struct Player *owner,
+                              const struct Player *defender,
                               const struct HitCondition *hit_condition,
                               uint32_t row,
                               uint32_t *condition) {
@@ -628,29 +673,49 @@ static int read_hit_condition(const struct Player *fighter,
     }
 
     if (g_logging) {
-        log_info("P%d hit condition %u damage %u requirement %u",
+        log_info("P%d hit condition %u damage %u requirements_addr %u reactions_addr %u",
                  fighter->player_num,
                  row,
                  hit_condition->damage,
-                 *condition);
-        log_reactions(owner, reactions);
+                 hit_condition->requirements_addr,
+                 hit_condition->reactions_addr);
+        if (hit_condition->requirements_addr != 0) {
+            log_requirements(owner, hit_condition->requirements_addr);
+        } else {
+            log_info("    requirements: none");
+        }
+        log_reactions(owner, defender, reactions);
     }
     return READ_OK;
 }
 
 // Walks the move's hit condition rows until the row whose requirement list is the end marker
-static int
-read_move_hit_conditions(const struct Player *fighter, const struct Player *owner, ps3address hit_condition_addr) {
+static int read_move_hit_conditions(const struct Player *fighter,
+                                    const struct Player *owner,
+                                    const struct Move *move,
+                                    const int move_index,
+                                    const uint32_t game_frame,
+                                    ps3address hit_condition_addr) {
     const struct HitCondition *hit_condition = preloaded_hit_condition(owner, hit_condition_addr);
     if (hit_condition == NULL) {
         log_error("failed to read P%d hit condition", fighter->player_num);
         return READ_ERROR;
     }
+    const struct Player *defender = fighter == &g_p1 ? &g_p2 : &g_p1;
     const struct HitCondition *end = owner->hit_condition + owner->hit_condition_count;
+
+    if (g_logging) {
+        log_info("P%d move index %d id1 %u id2 %u hit conditions for FRAME %u:",
+                 fighter->player_num,
+                 move_index,
+                 move != NULL ? move->move_id_val1 : 0,
+                 move != NULL ? move->move_id_val2 : 0,
+                 game_frame);
+    }
 
     for (uint32_t row = 0; hit_condition < end; hit_condition++, row++) {
         uint32_t condition = 0;
-        if (read_hit_condition(fighter, owner, hit_condition, row, &condition) == READ_ERROR) {
+        if (read_hit_condition(fighter, owner, defender, hit_condition, row, &condition) == READ_ERROR) {
             return READ_ERROR;
         }
         if (condition == REQUIREMENT_END) {
@@ -658,6 +723,168 @@ read_move_hit_conditions(const struct Player *fighter, const struct Player *owne
         }
     }
     return READ_OK;
+}
+
+void log_current_move_hit_conditions(const int player, const uint32_t game_frame, const int expected_move_index) {
+    if (!g_logging) {
+        return;
+    }
+
+    struct Player *const fighter = player == 2 ? &g_p2 : &g_p1;
+    if (fighter->current_move == 0 || fighter->current_owner == NULL) {
+        log_info("P%d connection hit conditions: no current move", player);
+        return;
+    }
+
+    const struct Move *const move = preloaded_move(fighter->current_owner, fighter->current_move);
+    if (move == NULL) {
+        log_info("P%d connection hit conditions: unresolved move", player);
+        return;
+    }
+
+    const int move_index = guest_index(fighter->current_move,
+                                       fighter->current_owner->moveset_info->table.move,
+                                       fighter->current_owner->move_count,
+                                       sizeof(struct Move));
+    if (move_index != expected_move_index) {
+        log_info("P%d connection hit conditions: current move %d != attacker move %d",
+                 player,
+                 move_index,
+                 expected_move_index);
+        return;
+    }
+
+    (void) read_move_hit_conditions(fighter,
+                                    fighter->current_owner,
+                                    move,
+                                    move_index,
+                                    game_frame,
+                                    move->hit_condition_addr);
+}
+
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
+int log_connection_reaction(const int attacker_player,
+                            const int move_index,
+                            const uint32_t connection_frame,
+                            const int defender_move_index,
+                            const uint32_t defender_start,
+                            const uint32_t defender_cancel) {
+    struct Player *const attacker = attacker_player == 2 ? &g_p2 : &g_p1;
+    struct Player *const defender = attacker == &g_p1 ? &g_p2 : &g_p1;
+    if (move_index < 0 || (uint32_t) move_index >= attacker->move_count || attacker->move == NULL) {
+        if (g_logging) {
+            log_info("CONNECTION REACTION P%d frame %u move index %d unresolved",
+                     attacker_player,
+                     connection_frame,
+                     move_index);
+        }
+        return -1;
+    }
+
+    const struct Move *const move = &attacker->move[move_index];
+    const struct HitCondition *hit_condition = preloaded_hit_condition(attacker, move->hit_condition_addr);
+    if (hit_condition == NULL) {
+        if (g_logging) {
+            log_info("CONNECTION REACTION P%d frame %u move index %d no hit conditions",
+                     attacker_player,
+                     connection_frame,
+                     move_index);
+        }
+        return -1;
+    }
+
+    const struct HitCondition *const end = attacker->hit_condition + attacker->hit_condition_count;
+    for (uint32_t row = 0; hit_condition < end; hit_condition++, row++) {
+        bool end_after_row = false;
+        if (hit_condition->requirements_addr != 0) {
+            const struct Requirement *const requirement =
+                preloaded_requirement(attacker, hit_condition->requirements_addr);
+            if (requirement != NULL) {
+                end_after_row = requirement->condition == REQUIREMENT_END;
+            }
+        }
+
+        if (hit_condition->reactions_addr == 0) {
+            if (end_after_row) {
+                break;
+            }
+            continue;
+        }
+        const struct Reactions *const reactions = preloaded_reactions(attacker, hit_condition->reactions_addr);
+        if (reactions == NULL) {
+            if (end_after_row) {
+                break;
+            }
+            continue;
+        }
+
+        const struct {
+            const char *name;
+            uint16_t move_id;
+        } fields[] = {
+            {"standing", reactions->standing_moveid},
+            {"default", reactions->default_moveid},
+            {"crouch", reactions->crouch_moveid},
+            {"counterhit", reactions->counterhit_moveid},
+            {"crouch_counterhit", reactions->crouch_counterhit_moveid},
+            {"left_side", reactions->left_side_moveid},
+            {"crouch_left_side", reactions->crouch_left_side_moveid},
+            {"right_side", reactions->right_side_moveid},
+            {"crouch_right_side", reactions->crouch_right_side_moveid},
+            {"backturned", reactions->backturned_moveid},
+            {"crouch_backturned", reactions->crouch_backturned_moveid},
+            {"block", reactions->block_moveid},
+            {"crouch_block", reactions->crouch_block_moveid},
+            {"wallslump", reactions->wallslump_moveid},
+            {"downed", reactions->downed_moveid},
+        };
+
+        for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
+            const int resolved = alias_move_index(defender, fields[i].move_id);
+            if (fields[i].move_id == 0 ||
+                (resolved != defender_move_index && fields[i].move_id != defender_move_index)) {
+                continue;
+            }
+
+            const struct Cancel *const cancel = reaction_idle_cancel(defender, fields[i].move_id);
+            const int idle = cancel != NULL ? (int) cancel->starting_frame : -1;
+            const uint32_t actionable = idle >= 0 ? defender_start + (uint32_t) idle : 0;
+            if (g_logging) {
+                log_info("CONNECTION REACTION P%d frame %u reaction frame %u move index %d row %u matched %s "
+                         "move_id %u defender move %d start %u cancel %u idle %d actionable %u",
+                         attacker_player,
+                         connection_frame,
+                         connection_frame + 1,
+                         move_index,
+                         row,
+                         fields[i].name,
+                         fields[i].move_id,
+                         defender_move_index,
+                         defender_start,
+                         defender_cancel,
+                         idle,
+                         actionable);
+            }
+            return idle;
+        }
+
+        if (end_after_row) {
+            break;
+        }
+    }
+
+    if (g_logging) {
+        log_info("CONNECTION REACTION P%d frame %u reaction frame %u move index %d defender move %d start %u "
+                 "cancel %u unmatched",
+                 attacker_player,
+                 connection_frame,
+                 connection_frame + 1,
+                 move_index,
+                 defender_move_index,
+                 defender_start,
+                 defender_cancel);
+    }
+    return -1;
 }
 
 // Frames from the move start until the player can act.
@@ -738,12 +965,21 @@ static void promote_pending_move(struct Player *player, const uint32_t game_fram
 }
 
 // Logs the queued move once
-static int log_pending_move(const struct Player *player, const struct Player *owner, const uint32_t game_frame) {
+static int log_pending_move(const struct Player *player, struct Player *owner, const uint32_t game_frame) {
     const struct Move *move = preloaded_move(owner, player->pending_move);
     const int move_index =
         guest_index(player->pending_move, owner->moveset_info->table.move, owner->move_count, sizeof(struct Move));
 
-    if (g_logging) {
+    bool log_details = true;
+    if (move_index >= 0 && (uint32_t) move_index < owner->logged_move_count && owner->logged_moves != NULL) {
+        if (owner->logged_moves[move_index]) {
+            log_details = false;
+        } else {
+            owner->logged_moves[move_index] = true;
+        }
+    }
+
+    if (g_logging && log_details) {
         char struct_string[STRUCT_STRING_SIZE];
         format_refl_struct(struct_string, STRUCT_STRING_SIZE, "move:", move, move_fields, move_field_count);
         log_info("P%d move structs for FRAME %d index %d string_next %d:\n%s",
@@ -756,7 +992,7 @@ static int log_pending_move(const struct Player *player, const struct Player *ow
             log_cancel_list(player, owner, move->cancel_addr);
         }
     }
-    return read_move_hit_conditions(player, owner, move->hit_condition_addr);
+    return read_move_hit_conditions(player, owner, move, move_index, game_frame, move->hit_condition_addr);
 }
 
 // The move pointer is set only while the next move is queued. It is cleared on
