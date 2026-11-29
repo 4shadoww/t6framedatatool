@@ -27,6 +27,7 @@ public:
 
 private:
     static RelativePanel panel(ImVec2 canvas);
+    static void draw_save_button(ConfigurationViewModel &viewModel, ImVec2 content_max);
 };
 
 #endif

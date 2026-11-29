@@ -18,7 +18,28 @@
 #include "view/configuration/replay_config_view.hpp"
 
 #include <imgui.h> // NOLINT
+#include <imgui_stdlib.h> // NOLINT
 
-void ReplayConfigView::draw(ConfigurationViewModel & /*viewModel*/) {
-    ImGui::TextUnformatted("Replay");
+void ReplayConfigView::draw(ConfigurationViewModel &viewModel) {
+    const bool recording = viewModel.is_recording();
+
+    ImGui::TextUnformatted("Recording");
+    ImGui::BeginDisabled(recording);
+    ImGui::InputText("Frame data output", &viewModel.frame_dump_path());
+    ImGui::InputText("Input output base", &viewModel.input_dump_path());
+    ImGui::EndDisabled();
+
+    if (recording) {
+        if (ImGui::Button("Stop recording")) {
+            viewModel.stop_recording();
+        }
+        if (viewModel.is_frame_recording()) {
+            ImGui::TextUnformatted("Recording frame data");
+        }
+        if (viewModel.is_input_recording()) {
+            ImGui::TextUnformatted("Recording input");
+        }
+    } else if (ImGui::Button("Start recording")) {
+        viewModel.start_recording();
+    }
 }

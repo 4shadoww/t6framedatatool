@@ -1,5 +1,7 @@
 set(TARGET memoryreader)
 
+find_package(Threads REQUIRED)
+
 set(COMMON_SRCS game_state_reader.c moveset_structs.c frame_dumper.c input_dumper.c)
 
 if(WIN32)
@@ -16,6 +18,7 @@ target_include_directories(${TARGET} PUBLIC .)
 target_link_libraries(${TARGET}
     PUBLIC utils
     PUBLIC refl
+    PUBLIC Threads::Threads
 )
 # refl is an object library, so its objects do not follow this link into executables.
 target_sources(${TARGET} INTERFACE $<TARGET_OBJECTS:refl>)

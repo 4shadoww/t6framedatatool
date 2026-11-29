@@ -232,6 +232,7 @@ void set_mouse_passthrough(GLFWwindow *const window, bool &passthrough, const bo
 
 void gui_loop(GLFWwindow *const window) {
     bool passthrough = true;
+    bool config_open_last = false;
     float applied_scale = configuration_data.ui.scale;
 
     while (glfwWindowShouldClose(window) == 0) {
@@ -256,6 +257,16 @@ void gui_loop(GLFWwindow *const window) {
 
         glfwPollEvents();
         platform_update();
+
+        const bool config_open = view_models.configuration.is_open();
+        if (config_open != config_open_last) {
+            if (config_open) {
+                platform_focus_overlay();
+            } else {
+                platform_focus_game();
+            }
+            config_open_last = config_open;
+        }
 
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();

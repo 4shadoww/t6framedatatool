@@ -22,6 +22,9 @@
 
 #include "configuration_manager.hpp"
 #include "event_bus.hpp"
+#include "frame_dumper.h"
+#include "input_dumper.h"
+#include "memory_reader_types.h"
 
 namespace {
 
@@ -110,4 +113,76 @@ void ConfigurationViewModel::set_show_hit_level(const bool value) {
 
 bool ConfigurationViewModel::show_hit_level() const {
     return m_model.show_hit_level;
+}
+
+std::string &ConfigurationViewModel::frame_dump_path() {
+    return m_frame_dump_path;
+}
+
+std::string &ConfigurationViewModel::input_dump_path() {
+    return m_input_dump_path;
+}
+
+const std::string &ConfigurationViewModel::frame_dump_path() const {
+    return m_frame_dump_path;
+}
+
+const std::string &ConfigurationViewModel::input_dump_path() const {
+    return m_input_dump_path;
+}
+
+bool ConfigurationViewModel::start_recording() {
+    if (is_recording()) {
+        return true;
+    }
+    if (m_frame_dump_path.empty() && m_input_dump_path.empty()) {
+        toast("Set an output path");
+        return false;
+    }
+
+    if (!m_frame_dump_path.empty()) {
+        if (frame_dump_start(m_frame_dump_path.c_str()) == READ_OK) {
+            m_frame_recording = true;
+        } else {
+            toast("Failed to start frame data recording");
+        }
+    }
+    if (!m_input_dump_path.empty()) {
+        if (input_dump_start(m_input_dump_path.c_str()) == READ_OK) {
+            m_input_recording = true;
+        } else {
+            toast("Failed to start input recording");
+        }
+    }
+
+    return is_recording();
+}
+
+void ConfigurationViewModel::stop_recording() {
+    bool stopped = false;
+    if (m_frame_recording) {
+        frame_dump_stop();
+        m_frame_recording = false;
+        stopped = true;
+    }
+    if (m_input_recording) {
+        input_dump_stop();
+        m_input_recording = false;
+        stopped = true;
+    }
+    if (stopped) {
+        toast("Recording stopped");
+    }
+}
+
+bool ConfigurationViewModel::is_recording() const {
+    return m_frame_recording || m_input_recording;
+}
+
+bool ConfigurationViewModel::is_frame_recording() const {
+    return m_frame_recording;
+}
+
+bool ConfigurationViewModel::is_input_recording() const {
+    return m_input_recording;
 }

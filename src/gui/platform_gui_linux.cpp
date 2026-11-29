@@ -208,6 +208,24 @@ void platform_find_game_window() {
     platform_update_ui_bounds(xwa.x, xwa.y, xwa.width, xwa.height);
 }
 
+void platform_focus_overlay() {
+    if (g_display == nullptr || g_window == 0) {
+        return;
+    }
+
+    XSetInputFocus(g_display, g_window, RevertToParent, CurrentTime);
+    XFlush(g_display);
+}
+
+void platform_focus_game() {
+    if (g_display == nullptr || g_game_window == 0) {
+        return;
+    }
+
+    XSetInputFocus(g_display, g_game_window, RevertToParent, CurrentTime);
+    XFlush(g_display);
+}
+
 void platform_update() {
     if (g_event_display == nullptr) {
         log_error("no event display");

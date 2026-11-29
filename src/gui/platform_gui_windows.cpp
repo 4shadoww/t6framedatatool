@@ -144,6 +144,24 @@ void platform_find_game_window() {
     platform_update_ui_bounds(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
 }
 
+void platform_focus_overlay() {
+    if (g_window == nullptr) {
+        return;
+    }
+
+    SetForegroundWindow(g_window);
+    SetFocus(g_window);
+}
+
+void platform_focus_game() {
+    if (g_game_window == nullptr) {
+        return;
+    }
+
+    SetForegroundWindow(g_game_window);
+    SetFocus(g_game_window);
+}
+
 void platform_update() {
     MSG msg;
     while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {

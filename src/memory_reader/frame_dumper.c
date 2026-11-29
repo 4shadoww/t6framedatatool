@@ -17,12 +17,14 @@
 
 #include "frame_dumper.h"
 
+#include <pthread.h>
 #include <stdio.h>
 
 #include "logging.h"
 #include "memory_reader_types.h"
 
 static FILE *g_frame_dump = NULL;
+static pthread_mutex_t g_frame_dump_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 static const struct FrameDumpHeader frame_dump_header = {
     .magic = {'T', '6', 'F', 'D'},
@@ -31,30 +33,36 @@ static const struct FrameDumpHeader frame_dump_header = {
 };
 
 int frame_dump_start(const char *path) {
-    if (g_frame_dump != NULL) {
-        log_error("frame dump is already open");
-        return READ_ERROR;
-    }
-
     if (path == NULL || path[0] == '\0') {
         log_error("no frame dump path given");
         return READ_ERROR;
     }
 
-    g_frame_dump = fopen(path, "wb");
-    if (g_frame_dump == NULL) {
+    pthread_mutex_lock(&g_frame_dump_mutex);
+    if (g_frame_dump != NULL) {
+        pthread_mutex_unlock(&g_frame_dump_mutex);
+        log_error("frame dump is already open");
+        return READ_ERROR;
+    }
+
+    FILE *const file = fopen(path, "wb");
+    if (file == NULL) {
+        pthread_mutex_unlock(&g_frame_dump_mutex);
         log_error("failed to open frame dump \"%s\"", path);
         return READ_ERROR;
     }
 
-    if (fwrite(&frame_dump_header, sizeof(frame_dump_header), 1, g_frame_dump) != 1) {
-        log_error("failed to write frame dump header");
-        if (fclose(g_frame_dump) != 0) {
+    if (fwrite(&frame_dump_header, sizeof(frame_dump_header), 1, file) != 1) {
+        if (fclose(file) != 0) {
             log_error("failed to close frame dump");
         }
-        g_frame_dump = NULL;
+        pthread_mutex_unlock(&g_frame_dump_mutex);
+        log_error("failed to write frame dump header");
         return READ_ERROR;
     }
+
+    g_frame_dump = file;
+    pthread_mutex_unlock(&g_frame_dump_mutex);
 
     log_info("recording frame dump to \"%s\"", path);
 
@@ -62,13 +70,15 @@ int frame_dump_start(const char *path) {
 }
 
 int frame_dump_write(const struct GameFrame *frame, const int32_t player_side) {
-    if (g_frame_dump == NULL) {
-        return READ_OK;
-    }
-
     if (frame == NULL) {
         log_error("frame dump record has no frame");
         return READ_ERROR;
+    }
+
+    pthread_mutex_lock(&g_frame_dump_mutex);
+    if (g_frame_dump == NULL) {
+        pthread_mutex_unlock(&g_frame_dump_mutex);
+        return READ_OK;
     }
 
     const struct FrameDumpRecord record = {
@@ -76,7 +86,13 @@ int frame_dump_write(const struct GameFrame *frame, const int32_t player_side) {
         .frame = *frame,
     };
 
+    bool failed = false;
     if (fwrite(&record, sizeof(record), 1, g_frame_dump) != 1 || fflush(g_frame_dump) != 0) {
+        failed = true;
+    }
+    pthread_mutex_unlock(&g_frame_dump_mutex);
+
+    if (failed) {
         log_error("failed to write frame dump record");
         return READ_ERROR;
     }
@@ -85,13 +101,17 @@ int frame_dump_write(const struct GameFrame *frame, const int32_t player_side) {
 }
 
 void frame_dump_stop(void) {
+    pthread_mutex_lock(&g_frame_dump_mutex);
     if (g_frame_dump == NULL) {
+        pthread_mutex_unlock(&g_frame_dump_mutex);
         return;
     }
 
-    if (fclose(g_frame_dump) != 0) {
+    const int result = fclose(g_frame_dump);
+    g_frame_dump = NULL;
+    pthread_mutex_unlock(&g_frame_dump_mutex);
+
+    if (result != 0) {
         log_error("failed to close frame dump");
     }
-
-    g_frame_dump = NULL;
 }

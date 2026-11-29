@@ -20,6 +20,7 @@
 #include <imgui.h> // NOLINT
 
 #include "gui_constants.hpp"
+#include "platform_gui.hpp"
 #include "view/configuration/replay_config_view.hpp"
 #include "view/configuration/ui_config_view.hpp"
 
@@ -43,11 +44,16 @@ void ConfigurationView::draw(const ImVec2 canvas, ConfigurationViewModel &viewMo
     }
     OverlayCanvas::begin_panel(panel(canvas), canvas);
 
+    if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        platform_focus_overlay();
+    }
+
     const float content_padding = ui::em(2.0F);
     const ImVec2 content_padding_y = ui::em(0.0F, 0.5F);
 
     ImGui::PushFont(nullptr, OVERLAY_FONT_SIZE);
 
+    bool replay_tab_active = false;
     if (ImGui::BeginTabBar("##configuration_tabs")) {
         if (ImGui::BeginTabItem("User Interface")) {
             ImGui::Dummy(content_padding_y);
@@ -58,6 +64,7 @@ void ConfigurationView::draw(const ImVec2 canvas, ConfigurationViewModel &viewMo
         }
 
         if (ImGui::BeginTabItem("Replay")) {
+            replay_tab_active = true;
             ImGui::Dummy(content_padding_y);
             ImGui::Indent(content_padding);
             ReplayConfigView::draw(viewModel);
@@ -75,14 +82,8 @@ void ConfigurationView::draw(const ImVec2 canvas, ConfigurationViewModel &viewMo
         viewModel.set_open(false);
     }
 
-    const float save_button_width = ui::em(4.0F);
-    const float save_button_height = ui::em(1.5F);
-    const float save_button_padding = ui::em(1.0F);
-    const ImVec2 content_min = ImGui::GetWindowContentRegionMin();
-    ImGui::SetCursorPos(
-        ImVec2(content_min.x + save_button_padding, content_max.y - save_button_height - save_button_padding));
-    if (ImGui::Button("Save", ImVec2(save_button_width, save_button_height))) {
-        (void) viewModel.save();
+    if (!replay_tab_active) {
+        draw_save_button(viewModel, content_max);
     }
 
     if (viewModel.toast_visible()) {
@@ -99,4 +100,16 @@ void ConfigurationView::draw(const ImVec2 canvas, ConfigurationViewModel &viewMo
     ImGui::PopFont();
 
     OverlayCanvas::end_panel();
+}
+
+void ConfigurationView::draw_save_button(ConfigurationViewModel &viewModel, const ImVec2 content_max) {
+    const float save_button_width = ui::em(4.0F);
+    const float save_button_height = ui::em(1.5F);
+    const float save_button_padding = ui::em(1.0F);
+    const ImVec2 content_min = ImGui::GetWindowContentRegionMin();
+    ImGui::SetCursorPos(
+        ImVec2(content_min.x + save_button_padding, content_max.y - save_button_height - save_button_padding));
+    if (ImGui::Button("Save", ImVec2(save_button_width, save_button_height))) {
+        (void) viewModel.save();
+    }
 }

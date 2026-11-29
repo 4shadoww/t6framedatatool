@@ -55,12 +55,27 @@ public:
     void set_show_hit_level(bool value);
     [[nodiscard]] bool show_hit_level() const;
 
+    [[nodiscard]] std::string &frame_dump_path();
+    [[nodiscard]] std::string &input_dump_path();
+    [[nodiscard]] const std::string &frame_dump_path() const;
+    [[nodiscard]] const std::string &input_dump_path() const;
+
+    bool start_recording();
+    void stop_recording();
+    [[nodiscard]] bool is_recording() const;
+    [[nodiscard]] bool is_frame_recording() const;
+    [[nodiscard]] bool is_input_recording() const;
+
 private:
     void toast(std::string message);
 
     ConfigurationData *m_configuration;
     std::filesystem::path m_save_path;
     ConfigurationModel m_model{};
+    std::string m_frame_dump_path;
+    std::string m_input_dump_path;
+    bool m_frame_recording = false;
+    bool m_input_recording = false;
 };
 
 #endif
