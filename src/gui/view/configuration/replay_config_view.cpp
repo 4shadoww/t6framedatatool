@@ -15,10 +15,10 @@
   along with this program.    If not, see <https://www.gnu.org/licenses/>.
 */
 
-#include "view/configuration/frame_data_config_view.hpp"
+#include "view/configuration/replay_config_view.hpp"
 
 #include <imgui.h> // NOLINT
 
-void FrameDataConfigView::draw(ConfigurationViewModel & /*viewModel*/) {
-    ImGui::TextUnformatted("Frame data");
+void ReplayConfigView::draw(ConfigurationViewModel & /*viewModel*/) {
+    ImGui::TextUnformatted("Replay");
 }

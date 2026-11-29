@@ -20,7 +20,7 @@
 #include <imgui.h> // NOLINT
 
 #include "gui_constants.hpp"
-#include "view/configuration/frame_data_config_view.hpp"
+#include "view/configuration/replay_config_view.hpp"
 #include "view/configuration/ui_config_view.hpp"
 
 RelativePanel ConfigurationView::panel(const ImVec2 canvas) {
@@ -57,10 +57,10 @@ void ConfigurationView::draw(const ImVec2 canvas, ConfigurationViewModel &viewMo
             ImGui::EndTabItem();
         }
 
-        if (ImGui::BeginTabItem("Frame Data")) {
+        if (ImGui::BeginTabItem("Replay")) {
             ImGui::Dummy(content_padding_y);
             ImGui::Indent(content_padding);
-            FrameDataConfigView::draw(viewModel);
+            ReplayConfigView::draw(viewModel);
             ImGui::Unindent(content_padding);
             ImGui::EndTabItem();
         }

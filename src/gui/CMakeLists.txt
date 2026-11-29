@@ -26,7 +26,7 @@ set(SRCS opengl_gui.cpp
          view/command_history_view.cpp
          view/configuration_button_view.cpp
          view/configuration_view.cpp
-         view/configuration/frame_data_config_view.cpp
+         view/configuration/replay_config_view.cpp
          view/configuration/ui_config_view.cpp
          view/frame_data_view.cpp
          view/move_timeline_view.cpp

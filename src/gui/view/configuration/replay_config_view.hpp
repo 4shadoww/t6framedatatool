@@ -15,12 +15,12 @@
   along with this program.    If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifndef FRAME_DATA_CONFIG_VIEW_HPP
-#define FRAME_DATA_CONFIG_VIEW_HPP
+#ifndef REPLAY_CONFIG_VIEW_HPP
+#define REPLAY_CONFIG_VIEW_HPP
 
 #include "viewmodel/configuration_view_model.hpp"
 
-class FrameDataConfigView {
+class ReplayConfigView {
 public:
     static void draw(ConfigurationViewModel &viewModel);
 };
