@@ -18,8 +18,10 @@
 #include "view/move_timeline_view.hpp"
 
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 #include <imgui.h> // NOLINT
 
@@ -35,6 +37,8 @@ constexpr float BAR_HEIGHT = 1.2F;
 constexpr float PANEL_HEIGHT = 6.3F;
 constexpr float HEADER_HEIGHT = 1.2F;
 constexpr float SEGMENT_GAP = 0.12F;
+constexpr float FRAME_LABEL_FONT_SCALE = 0.70F;
+constexpr float FRAME_LABEL_MIN_GAP = 0.1F;
 
 float frame_x(const uint32_t frame, const uint32_t span, const float left, const float width) {
     const float ratio = span == 0 ? 0.0F : static_cast<float>(frame) / static_cast<float>(span);
@@ -113,9 +117,16 @@ void MoveTimelineView::draw(const ImVec2 canvas, const MoveTimelineViewModel &vi
         const float block_width = span > 0 ? track_width / static_cast<float>(span) : track_width;
         const float inset = std::min(ui::em(SEGMENT_GAP), block_width * 0.25F);
         const float bar_bottom = row_y + bar_height;
-        const float label_width = ImGui::CalcTextSize("000").x + ui::em(0.1F);
-        const auto label_step =
-            std::max<uint32_t>(1U, static_cast<uint32_t>(std::ceil(label_width / std::max(1.0F, block_width))));
+        const float label_font_size = ImGui::GetFontSize() * FRAME_LABEL_FONT_SCALE;
+        const bool has_startup = first_active > start;
+        const bool has_recovery = end > last_active + 1;
+
+        struct FrameLabel {
+            uint32_t frame;
+            float center_x;
+            float width;
+        };
+        std::vector<FrameLabel> labels;
 
         for (uint32_t frame = 0; frame < span; frame++) {
             if (frame < start || frame >= end) {
@@ -140,17 +151,33 @@ void MoveTimelineView::draw(const ImVec2 canvas, const MoveTimelineViewModel &vi
             draw_list->AddRectFilled(min, max, ImGui::GetColorU32(color));
             draw_list->AddRect(min, max, color_scheme::OUTLINE, 0.0F, 0, ui::hairline());
 
-            if (frame % label_step == 0) {
+            const bool label_frame = (has_startup && frame == first_active - 1) || (frame == last_active) ||
+                                     (has_recovery && frame == end - 1);
+            if (label_frame) {
                 char label[16] = {};
                 (void) std::snprintf(label, sizeof(label), "%u", frame);
-                const ImVec2 label_size = ImGui::CalcTextSize(label);
-                const float center_x = (min.x + max.x) * 0.5F;
-                const float label_x = std::clamp(center_x - (label_size.x * 0.5F),
-                                                 track_left,
-                                                 std::max(track_left, track_left + track_width - label_size.x));
-                const float label_y = row_y - ImGui::GetFontSize();
-                draw_list->AddText(ImVec2(label_x, label_y), ImGui::GetColorU32(color_scheme::TEXT_DIM), label);
+                const ImVec2 label_size = ImGui::GetFont()->CalcTextSizeA(label_font_size, FLT_MAX, 0.0F, label);
+                labels.push_back({.frame = frame, .center_x = (min.x + max.x) * 0.5F, .width = label_size.x});
             }
+        }
+
+        const float min_gap = ui::em(FRAME_LABEL_MIN_GAP);
+        const float track_right = track_left + track_width;
+        float last_label_right = track_left - min_gap;
+        for (const FrameLabel &label_data : labels) {
+            float label_x = label_data.center_x - (label_data.width * 0.5F);
+            label_x = std::max(label_x, track_left);
+            label_x = std::max(label_x, last_label_right + min_gap);
+            label_x = std::min(label_x, track_right - label_data.width);
+            char label[16] = {};
+            (void) std::snprintf(label, sizeof(label), "%u", label_data.frame);
+            const float label_y = row_y - label_font_size;
+            draw_list->AddText(ImGui::GetFont(),
+                               label_font_size,
+                               ImVec2(label_x, label_y),
+                               ImGui::GetColorU32(color_scheme::TEXT_DIM),
+                               label);
+            last_label_right = label_x + label_data.width;
         }
     };
 
