@@ -17,6 +17,7 @@
 
 #include "viewmodel/configuration_view_model.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <utility>
 
@@ -29,6 +30,7 @@
 namespace {
 
 constexpr auto TOAST_DURATION = std::chrono::seconds(2);
+constexpr uint64_t BYTES_PER_MB = 1024ULL * 1024ULL;
 
 } // namespace
 
@@ -147,6 +149,14 @@ const std::string &ConfigurationViewModel::input_dump_path() const {
     return m_input_dump_path;
 }
 
+int ConfigurationViewModel::max_recording_mb() const {
+    return m_max_recording_mb;
+}
+
+void ConfigurationViewModel::set_max_recording_mb(const int value) {
+    m_max_recording_mb = std::max(MIN_MAX_RECORDING_MB, value);
+}
+
 bool ConfigurationViewModel::start_recording() {
     if (is_recording()) {
         return true;
@@ -156,17 +166,16 @@ bool ConfigurationViewModel::start_recording() {
         return false;
     }
 
+    const uint64_t max_bytes = static_cast<uint64_t>(m_max_recording_mb) * BYTES_PER_MB;
     if (!m_frame_dump_path.empty()) {
-        if (frame_dump_start(m_frame_dump_path.c_str()) == READ_OK) {
-            m_frame_recording = true;
-        } else {
+        frame_dump_set_max_bytes(max_bytes);
+        if (frame_dump_start(m_frame_dump_path.c_str()) != READ_OK) {
             toast("Failed to start frame data recording");
         }
     }
     if (!m_input_dump_path.empty()) {
-        if (input_dump_start(m_input_dump_path.c_str()) == READ_OK) {
-            m_input_recording = true;
-        } else {
+        input_dump_set_max_bytes(max_bytes);
+        if (input_dump_start(m_input_dump_path.c_str()) != READ_OK) {
             toast("Failed to start input recording");
         }
     }
@@ -175,30 +184,27 @@ bool ConfigurationViewModel::start_recording() {
 }
 
 void ConfigurationViewModel::stop_recording() {
-    bool stopped = false;
-    if (m_frame_recording) {
+    const bool frame = frame_dump_active();
+    const bool input = input_dump_active();
+    if (frame) {
         frame_dump_stop();
-        m_frame_recording = false;
-        stopped = true;
     }
-    if (m_input_recording) {
+    if (input) {
         input_dump_stop();
-        m_input_recording = false;
-        stopped = true;
     }
-    if (stopped) {
+    if (frame || input) {
         toast("Recording stopped");
     }
 }
 
 bool ConfigurationViewModel::is_recording() const {
-    return m_frame_recording || m_input_recording;
+    return frame_dump_active() || input_dump_active();
 }
 
 bool ConfigurationViewModel::is_frame_recording() const {
-    return m_frame_recording;
+    return frame_dump_active();
 }
 
 bool ConfigurationViewModel::is_input_recording() const {
-    return m_input_recording;
+    return input_dump_active();
 }

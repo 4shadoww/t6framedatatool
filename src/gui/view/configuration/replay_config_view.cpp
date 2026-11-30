@@ -27,6 +27,10 @@ void ReplayConfigView::draw(ConfigurationViewModel &viewModel) {
     ImGui::BeginDisabled(recording);
     ImGui::InputText("Frame data output", &viewModel.frame_dump_path());
     ImGui::InputText("Move script output", &viewModel.input_dump_path());
+    int max_mb = viewModel.max_recording_mb();
+    if (ImGui::InputInt("Max recording size (MB)", &max_mb)) {
+        viewModel.set_max_recording_mb(max_mb);
+    }
     ImGui::EndDisabled();
 
     if (recording) {

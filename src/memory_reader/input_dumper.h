@@ -22,6 +22,7 @@
 extern "C" {
 #endif
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #define INPUT_DUMP_MAGIC "T6MS"
@@ -46,6 +47,17 @@ struct InputDumpRecord {
  * @return 0 on success, -1 on error
  */
 int input_dump_start(const char *base_path);
+
+/*
+ * Check whether an input dump is open
+ */
+bool input_dump_active(void);
+
+/*
+ * Set the maximum input dump size
+ * @param max_bytes maximum size in bytes, zero for unlimited
+ */
+void input_dump_set_max_bytes(uint64_t max_bytes);
 
 /*
  * Write one frame of raw input

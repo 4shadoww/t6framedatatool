@@ -25,6 +25,9 @@
 #include "configuration.hpp"
 #include "events.hpp"
 
+constexpr int DEFAULT_MAX_RECORDING_MB = 10;
+constexpr int MIN_MAX_RECORDING_MB = 1;
+
 struct ConfigurationModel {
     bool open = false;
     bool show_hit_level = true;
@@ -60,6 +63,8 @@ public:
     [[nodiscard]] std::string &input_dump_path();
     [[nodiscard]] const std::string &frame_dump_path() const;
     [[nodiscard]] const std::string &input_dump_path() const;
+    [[nodiscard]] int max_recording_mb() const;
+    void set_max_recording_mb(int value);
 
     bool start_recording();
     void stop_recording();
@@ -75,8 +80,7 @@ private:
     ConfigurationModel m_model{};
     std::string m_frame_dump_path;
     std::string m_input_dump_path;
-    bool m_frame_recording = false;
-    bool m_input_recording = false;
+    int m_max_recording_mb = DEFAULT_MAX_RECORDING_MB;
 };
 
 #endif

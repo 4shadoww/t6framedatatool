@@ -21,17 +21,33 @@
 #include <stdio.h>
 
 #include "dump_path.h"
+#include "dump_session.h"
 #include "logging.h"
 #include "memory_reader_types.h"
 
 static FILE *g_frame_dump = NULL;
 static pthread_mutex_t g_frame_dump_mutex = PTHREAD_MUTEX_INITIALIZER;
+static uint64_t g_frame_dump_bytes = 0;
+static uint64_t g_frame_dump_max_bytes = 0;
 
 static const struct FrameDumpHeader frame_dump_header = {
     .magic = {'T', '6', 'F', 'D'},
     .version = FRAME_DUMP_VERSION,
     .record_size = sizeof(struct FrameDumpRecord),
 };
+
+bool frame_dump_active(void) {
+    pthread_mutex_lock(&g_frame_dump_mutex);
+    const bool active = g_frame_dump != NULL;
+    pthread_mutex_unlock(&g_frame_dump_mutex);
+    return active;
+}
+
+void frame_dump_set_max_bytes(const uint64_t max_bytes) {
+    pthread_mutex_lock(&g_frame_dump_mutex);
+    g_frame_dump_max_bytes = max_bytes;
+    pthread_mutex_unlock(&g_frame_dump_mutex);
+}
 
 int frame_dump_start(const char *path) {
     if (path == NULL || path[0] == '\0') {
@@ -69,6 +85,8 @@ int frame_dump_start(const char *path) {
     }
 
     g_frame_dump = file;
+    g_frame_dump_bytes = sizeof(frame_dump_header);
+    dump_session_reset();
     pthread_mutex_unlock(&g_frame_dump_mutex);
 
     log_info("recording frame dump to \"%s\"", unique_path);
@@ -88,14 +106,39 @@ int frame_dump_write(const struct GameFrame *frame, const int32_t player_side) {
         return READ_OK;
     }
 
+    if (dump_session_limit_reached()) {
+        const int result = fclose(g_frame_dump);
+        g_frame_dump = NULL;
+        pthread_mutex_unlock(&g_frame_dump_mutex);
+        if (result != 0) {
+            log_error("failed to close frame dump");
+        }
+        log_info("frame dump stopped: recording size limit reached");
+        return READ_OK;
+    }
+
     const struct FrameDumpRecord record = {
         .player_side = player_side,
         .frame = *frame,
     };
 
+    if (g_frame_dump_max_bytes != 0 && g_frame_dump_bytes + sizeof(record) > g_frame_dump_max_bytes) {
+        const int result = fclose(g_frame_dump);
+        g_frame_dump = NULL;
+        dump_session_mark_limit_reached();
+        pthread_mutex_unlock(&g_frame_dump_mutex);
+        if (result != 0) {
+            log_error("failed to close frame dump");
+        }
+        log_info("frame dump size limit reached");
+        return READ_OK;
+    }
+
     bool failed = false;
     if (fwrite(&record, sizeof(record), 1, g_frame_dump) != 1 || fflush(g_frame_dump) != 0) {
         failed = true;
+    } else {
+        g_frame_dump_bytes += sizeof(record);
     }
     pthread_mutex_unlock(&g_frame_dump_mutex);
 
@@ -116,7 +159,9 @@ void frame_dump_stop(void) {
 
     const int result = fclose(g_frame_dump);
     g_frame_dump = NULL;
+    g_frame_dump_bytes = 0;
     pthread_mutex_unlock(&g_frame_dump_mutex);
+    dump_session_reset();
 
     if (result != 0) {
         log_error("failed to close frame dump");

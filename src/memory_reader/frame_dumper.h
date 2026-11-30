@@ -22,6 +22,7 @@
 extern "C" {
 #endif
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "game_state_reader.h"
@@ -48,6 +49,17 @@ struct FrameDumpRecord {
  * @return 0 on success, -1 on error
  */
 int frame_dump_start(const char *path);
+
+/*
+ * Check whether a frame dump is open
+ */
+bool frame_dump_active(void);
+
+/*
+ * Set the maximum frame dump size
+ * @param max_bytes maximum size in bytes, zero for unlimited
+ */
+void frame_dump_set_max_bytes(uint64_t max_bytes);
 
 /*
  * Write one frame to the open dump

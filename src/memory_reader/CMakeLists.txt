@@ -2,7 +2,7 @@ set(TARGET memoryreader)
 
 find_package(Threads REQUIRED)
 
-set(COMMON_SRCS game_state_reader.c moveset_structs.c frame_dumper.c input_dumper.c dump_path.c)
+set(COMMON_SRCS game_state_reader.c moveset_structs.c frame_dumper.c input_dumper.c dump_path.c dump_session.c)
 
 if(WIN32)
     set(SRCS ${COMMON_SRCS} memory_reader_windows.c)

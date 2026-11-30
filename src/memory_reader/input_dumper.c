@@ -22,17 +22,33 @@
 #include <string.h>
 
 #include "dump_path.h"
+#include "dump_session.h"
 #include "logging.h"
 #include "memory_reader_types.h"
 
 static FILE *g_input_dump = NULL;
 static pthread_mutex_t g_input_dump_mutex = PTHREAD_MUTEX_INITIALIZER;
+static uint64_t g_input_dump_bytes = 0;
+static uint64_t g_input_dump_max_bytes = 0;
 
 static const struct InputDumpHeader input_dump_header = {
     .magic = {'T', '6', 'M', 'S'},
     .version = INPUT_DUMP_VERSION,
     .record_size = sizeof(struct InputDumpRecord),
 };
+
+bool input_dump_active(void) {
+    pthread_mutex_lock(&g_input_dump_mutex);
+    const bool active = g_input_dump != NULL;
+    pthread_mutex_unlock(&g_input_dump_mutex);
+    return active;
+}
+
+void input_dump_set_max_bytes(const uint64_t max_bytes) {
+    pthread_mutex_lock(&g_input_dump_mutex);
+    g_input_dump_max_bytes = max_bytes;
+    pthread_mutex_unlock(&g_input_dump_mutex);
+}
 
 int input_dump_start(const char *base_path) {
     if (base_path == NULL || base_path[0] == '\0') {
@@ -89,6 +105,8 @@ int input_dump_start(const char *base_path) {
     }
 
     g_input_dump = file;
+    g_input_dump_bytes = sizeof(input_dump_header);
+    dump_session_reset();
     pthread_mutex_unlock(&g_input_dump_mutex);
 
     log_info("recording input dump to \"%s\"", unique_path);
@@ -103,14 +121,39 @@ int input_dump_write(const uint32_t game_frame, const uint32_t raw) {
         return READ_OK;
     }
 
+    if (dump_session_limit_reached()) {
+        const int result = fclose(g_input_dump);
+        g_input_dump = NULL;
+        pthread_mutex_unlock(&g_input_dump_mutex);
+        if (result != 0) {
+            log_error("failed to close input dump");
+        }
+        log_info("input dump stopped: recording size limit reached");
+        return READ_OK;
+    }
+
     const struct InputDumpRecord record = {
         .game_frame = game_frame,
         .raw = raw,
     };
 
+    if (g_input_dump_max_bytes != 0 && g_input_dump_bytes + sizeof(record) > g_input_dump_max_bytes) {
+        const int result = fclose(g_input_dump);
+        g_input_dump = NULL;
+        dump_session_mark_limit_reached();
+        pthread_mutex_unlock(&g_input_dump_mutex);
+        if (result != 0) {
+            log_error("failed to close input dump");
+        }
+        log_info("input dump size limit reached");
+        return READ_OK;
+    }
+
     bool failed = false;
     if (fwrite(&record, sizeof(record), 1, g_input_dump) != 1 || fflush(g_input_dump) != 0) {
         failed = true;
+    } else {
+        g_input_dump_bytes += sizeof(record);
     }
     pthread_mutex_unlock(&g_input_dump_mutex);
 
@@ -131,7 +174,9 @@ void input_dump_stop(void) {
 
     const int result = fclose(g_input_dump);
     g_input_dump = NULL;
+    g_input_dump_bytes = 0;
     pthread_mutex_unlock(&g_input_dump_mutex);
+    dump_session_reset();
 
     if (result != 0) {
         log_error("failed to close input dump");
