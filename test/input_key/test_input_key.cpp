@@ -19,10 +19,13 @@
 
 #include <string>
 
+#include "configuration.hpp"
 #include "input_key.hpp"
 
-TEST(InputKey, default_open_config_key_is_f1) {
-    EXPECT_EQ(keybinds::open_config_key(), Key::F1);
+TEST(InputKey, default_keybindings) {
+    const ConfigurationData::Keybindings keybindings{};
+    EXPECT_EQ(keybindings.open_config, Key::F1);
+    EXPECT_EQ(keybindings.record_toggle, Key::F2);
 }
 
 TEST(InputKey, names_match_enum) {

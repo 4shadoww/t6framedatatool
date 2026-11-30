@@ -21,6 +21,7 @@
 
 #include "gui_constants.hpp"
 #include "platform_gui.hpp"
+#include "view/configuration/keybindings_config_view.hpp"
 #include "view/configuration/replay_config_view.hpp"
 #include "view/configuration/ui_config_view.hpp"
 
@@ -59,6 +60,14 @@ void ConfigurationView::draw(const ImVec2 canvas, ConfigurationViewModel &viewMo
             ImGui::Dummy(content_padding_y);
             ImGui::Indent(content_padding);
             UiConfigView::draw(viewModel);
+            ImGui::Unindent(content_padding);
+            ImGui::EndTabItem();
+        }
+
+        if (ImGui::BeginTabItem("Keybindings")) {
+            ImGui::Dummy(content_padding_y);
+            ImGui::Indent(content_padding);
+            KeybindingsConfigView::draw(viewModel);
             ImGui::Unindent(content_padding);
             ImGui::EndTabItem();
         }

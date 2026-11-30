@@ -90,10 +90,4 @@ inline std::optional<Key> key_from_name(const std::string_view name) {
     return std::nullopt;
 }
 
-namespace keybinds {
-constexpr Key open_config_key() {
-    return Key::F1;
-}
-} // namespace keybinds
-
 #endif

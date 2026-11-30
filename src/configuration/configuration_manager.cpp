@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <fstream>
+#include <string>
 
 #include <toml++/toml.hpp> // NOLINT
 
@@ -37,6 +38,9 @@ constexpr const char *SHOW_ONLY_IN_PRACTICE_KEY = "show_only_in_practice";
 constexpr const char *DISABLE_CONFIG_BUTTON_KEY = "disable_config_button";
 constexpr const char *SHOW_MOVE_TIMELINE_KEY = "show_move_timeline";
 constexpr const char *UI_SCALE_KEY = "scale";
+constexpr const char *KEYBINDINGS_KEY = "keybindings";
+constexpr const char *OPEN_CONFIG_KEY = "open_config";
+constexpr const char *RECORD_TOGGLE_KEY = "record_toggle";
 
 void load_ui(const toml::table &table, ConfigurationData::Ui &ui) {
     if (const toml::value<bool> *const value = table.get_as<bool>(SHOW_COMMAND_HISTORY_KEY)) {
@@ -87,6 +91,31 @@ toml::table save_ui(const ConfigurationData::Ui &ui) {
     };
 }
 
+void load_keybindings(const toml::table &table, ConfigurationData::Keybindings &keybindings) {
+    if (const toml::node *const node = table.get(OPEN_CONFIG_KEY)) {
+        if (const auto value = node->value<std::string>()) {
+            if (const auto key = key_from_name(*value)) {
+                keybindings.open_config = *key;
+            }
+        }
+    }
+
+    if (const toml::node *const node = table.get(RECORD_TOGGLE_KEY)) {
+        if (const auto value = node->value<std::string>()) {
+            if (const auto key = key_from_name(*value)) {
+                keybindings.record_toggle = *key;
+            }
+        }
+    }
+}
+
+toml::table save_keybindings(const ConfigurationData::Keybindings &keybindings) {
+    return toml::table{
+        {OPEN_CONFIG_KEY, key_name(keybindings.open_config)},
+        {RECORD_TOGGLE_KEY, key_name(keybindings.record_toggle)},
+    };
+}
+
 } // namespace
 
 bool ConfigurationManager::load(const std::filesystem::path &path, ConfigurationData &configuration) {
@@ -96,6 +125,11 @@ bool ConfigurationManager::load(const std::filesystem::path &path, Configuration
         const toml::table *const ui = table.get_as<toml::table>(UI_KEY);
         if (ui != nullptr) {
             load_ui(*ui, configuration.ui);
+        }
+
+        const toml::table *const keybindings = table.get_as<toml::table>(KEYBINDINGS_KEY);
+        if (keybindings != nullptr) {
+            load_keybindings(*keybindings, configuration.keybindings);
         }
 
         return true;
@@ -134,7 +168,10 @@ std::filesystem::path ConfigurationManager::default_path() {
 }
 
 bool ConfigurationManager::save(const std::filesystem::path &path, const ConfigurationData &configuration) {
-    const toml::table table{{UI_KEY, save_ui(configuration.ui)}};
+    const toml::table table{
+        {UI_KEY, save_ui(configuration.ui)},
+        {KEYBINDINGS_KEY, save_keybindings(configuration.keybindings)},
+    };
 
     std::ofstream stream(path);
     if (!stream) {

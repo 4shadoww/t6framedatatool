@@ -8,9 +8,10 @@ add_executable(
 target_link_libraries(
   test_input_key
   GTest::gtest_main
+  common_headers
 )
 
-target_include_directories(test_input_key PRIVATE ${COMMON_SRC})
+target_include_directories(test_input_key PRIVATE ${SRCS}/configuration)
 target_include_directories(test_input_key SYSTEM PRIVATE ${gtest_SOURCE_DIR}/include ${gtest_SOURCE_DIR})
 
 gtest_discover_tests(test_input_key)

@@ -38,8 +38,18 @@ ConfigurationViewModel::ConfigurationViewModel(ConfigurationData *configuration)
 }
 
 void ConfigurationViewModel::on_event(const KeyEvent &event) {
-    if (event.pressed && event.key == keybinds::open_config_key()) {
+    if (!event.pressed) {
+        return;
+    }
+
+    if (event.key == m_configuration->keybindings.open_config) {
         set_open(!is_open());
+    } else if (event.key == m_configuration->keybindings.record_toggle) {
+        if (is_recording()) {
+            stop_recording();
+        } else {
+            start_recording();
+        }
     }
 }
 
@@ -53,7 +63,8 @@ bool ConfigurationViewModel::is_open() const {
 
 void ConfigurationViewModel::set_disable_config_button(const bool value) {
     if (value && !m_configuration->ui.disable_config_button) {
-        toast(std::string("Button hidden. ") + key_name(keybinds::open_config_key()) + " opens configuration.");
+        toast(std::string("Button hidden. ") + key_name(m_configuration->keybindings.open_config) +
+              " opens configuration.");
     }
 
     m_configuration->ui.disable_config_button = value;

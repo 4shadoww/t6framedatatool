@@ -18,6 +18,8 @@
 #ifndef CONFIGURATION_HPP
 #define CONFIGURATION_HPP
 
+#include "input_key.hpp"
+
 constexpr float MIN_UI_SCALE = 0.5F;
 constexpr float MAX_UI_SCALE = 1.5F;
 
@@ -33,7 +35,13 @@ struct ConfigurationData {
         float scale = 1.0F;
     };
 
+    struct Keybindings {
+        Key open_config = Key::F1;
+        Key record_toggle = Key::F2;
+    };
+
     Ui ui;
+    Keybindings keybindings;
 };
 
 #endif
