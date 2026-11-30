@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "dump_path.h"
 #include "logging.h"
 #include "memory_reader_types.h"
 
@@ -58,6 +59,12 @@ int input_dump_start(const char *base_path) {
         return READ_ERROR;
     }
 
+    char unique_path[DUMP_PATH_MAX];
+    if (dump_path_unique(path, unique_path, sizeof(unique_path)) != 0) {
+        log_error("failed to find a free input dump path for \"%s\"", path);
+        return READ_ERROR;
+    }
+
     pthread_mutex_lock(&g_input_dump_mutex);
     if (g_input_dump != NULL) {
         pthread_mutex_unlock(&g_input_dump_mutex);
@@ -65,10 +72,10 @@ int input_dump_start(const char *base_path) {
         return READ_ERROR;
     }
 
-    FILE *const file = fopen(path, "wb");
+    FILE *const file = fopen(unique_path, "wb");
     if (file == NULL) {
         pthread_mutex_unlock(&g_input_dump_mutex);
-        log_error("failed to open input dump \"%s\"", path);
+        log_error("failed to open input dump \"%s\"", unique_path);
         return READ_ERROR;
     }
 
@@ -84,7 +91,7 @@ int input_dump_start(const char *base_path) {
     g_input_dump = file;
     pthread_mutex_unlock(&g_input_dump_mutex);
 
-    log_info("recording input dump to \"%s\"", path);
+    log_info("recording input dump to \"%s\"", unique_path);
 
     return READ_OK;
 }

@@ -20,6 +20,7 @@
 #include <pthread.h>
 #include <stdio.h>
 
+#include "dump_path.h"
 #include "logging.h"
 #include "memory_reader_types.h"
 
@@ -38,6 +39,12 @@ int frame_dump_start(const char *path) {
         return READ_ERROR;
     }
 
+    char unique_path[DUMP_PATH_MAX];
+    if (dump_path_unique(path, unique_path, sizeof(unique_path)) != 0) {
+        log_error("failed to find a free frame dump path for \"%s\"", path);
+        return READ_ERROR;
+    }
+
     pthread_mutex_lock(&g_frame_dump_mutex);
     if (g_frame_dump != NULL) {
         pthread_mutex_unlock(&g_frame_dump_mutex);
@@ -45,10 +52,10 @@ int frame_dump_start(const char *path) {
         return READ_ERROR;
     }
 
-    FILE *const file = fopen(path, "wb");
+    FILE *const file = fopen(unique_path, "wb");
     if (file == NULL) {
         pthread_mutex_unlock(&g_frame_dump_mutex);
-        log_error("failed to open frame dump \"%s\"", path);
+        log_error("failed to open frame dump \"%s\"", unique_path);
         return READ_ERROR;
     }
 
@@ -64,7 +71,7 @@ int frame_dump_start(const char *path) {
     g_frame_dump = file;
     pthread_mutex_unlock(&g_frame_dump_mutex);
 
-    log_info("recording frame dump to \"%s\"", path);
+    log_info("recording frame dump to \"%s\"", unique_path);
 
     return READ_OK;
 }
