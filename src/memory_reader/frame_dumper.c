@@ -165,5 +165,7 @@ void frame_dump_stop(void) {
 
     if (result != 0) {
         log_error("failed to close frame dump");
+    } else {
+        log_info("frame dump stopped");
     }
 }

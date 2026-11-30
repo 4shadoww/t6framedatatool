@@ -180,5 +180,7 @@ void input_dump_stop(void) {
 
     if (result != 0) {
         log_error("failed to close input dump");
+    } else {
+        log_info("input dump stopped");
     }
 }
