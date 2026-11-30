@@ -26,7 +26,7 @@ void ReplayConfigView::draw(ConfigurationViewModel &viewModel) {
     ImGui::TextUnformatted("Recording");
     ImGui::BeginDisabled(recording);
     ImGui::InputText("Frame data output", &viewModel.frame_dump_path());
-    ImGui::InputText("Input output base", &viewModel.input_dump_path());
+    ImGui::InputText("Move script output", &viewModel.input_dump_path());
     ImGui::EndDisabled();
 
     if (recording) {
