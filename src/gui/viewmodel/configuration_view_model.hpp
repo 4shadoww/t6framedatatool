@@ -46,6 +46,7 @@ public:
 
     void set_save_path(std::filesystem::path path);
     bool save();
+    void reset_to_defaults();
     bool toast_visible();
     [[nodiscard]] const std::string &toast_message() const;
 

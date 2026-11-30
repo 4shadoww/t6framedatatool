@@ -87,6 +87,11 @@ bool ConfigurationViewModel::save() {
     return saved;
 }
 
+void ConfigurationViewModel::reset_to_defaults() {
+    *m_configuration = ConfigurationData{};
+    toast("Configuration reset");
+}
+
 void ConfigurationViewModel::toast(std::string message) {
     m_model.toast_text = std::move(message);
     m_model.toast_active = true;

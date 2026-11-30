@@ -92,7 +92,7 @@ void ConfigurationView::draw(const ImVec2 canvas, ConfigurationViewModel &viewMo
     }
 
     if (!replay_tab_active) {
-        draw_save_button(viewModel, content_max);
+        draw_config_buttons(viewModel, content_max);
     }
 
     if (viewModel.toast_visible()) {
@@ -111,14 +111,19 @@ void ConfigurationView::draw(const ImVec2 canvas, ConfigurationViewModel &viewMo
     OverlayCanvas::end_panel();
 }
 
-void ConfigurationView::draw_save_button(ConfigurationViewModel &viewModel, const ImVec2 content_max) {
-    const float save_button_width = ui::em(4.0F);
-    const float save_button_height = ui::em(1.5F);
-    const float save_button_padding = ui::em(1.0F);
+void ConfigurationView::draw_config_buttons(ConfigurationViewModel &viewModel, const ImVec2 content_max) {
+    const float button_width = ui::em(4.0F);
+    const float button_height = ui::em(1.5F);
+    const float button_padding = ui::em(1.0F);
+    const float button_gap = ui::em(1.0F);
     const ImVec2 content_min = ImGui::GetWindowContentRegionMin();
-    ImGui::SetCursorPos(
-        ImVec2(content_min.x + save_button_padding, content_max.y - save_button_height - save_button_padding));
-    if (ImGui::Button("Save", ImVec2(save_button_width, save_button_height))) {
+    const float button_y = content_max.y - button_height - button_padding;
+    ImGui::SetCursorPos(ImVec2(content_min.x + button_padding, button_y));
+    if (ImGui::Button("Save", ImVec2(button_width, button_height))) {
         (void) viewModel.save();
+    }
+    ImGui::SetCursorPos(ImVec2(content_min.x + button_padding + button_width + button_gap, button_y));
+    if (ImGui::Button("Reset", ImVec2(button_width, button_height))) {
+        viewModel.reset_to_defaults();
     }
 }
