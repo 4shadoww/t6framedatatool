@@ -20,7 +20,7 @@
 
 #include "viewmodel/configuration_view_model.hpp"
 
-class ReplayConfigView {
+class RecordConfigView {
 public:
     static void draw(ConfigurationViewModel &viewModel);
 };

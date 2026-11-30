@@ -15,12 +15,12 @@
   along with this program.    If not, see <https://www.gnu.org/licenses/>.
 */
 
-#include "view/configuration/replay_config_view.hpp"
+#include "view/configuration/record_config_view.hpp"
 
 #include <imgui.h> // NOLINT
 #include <imgui_stdlib.h> // NOLINT
 
-void ReplayConfigView::draw(ConfigurationViewModel &viewModel) {
+void RecordConfigView::draw(ConfigurationViewModel &viewModel) {
     const bool recording = viewModel.is_recording();
 
     ImGui::TextUnformatted("Recording");
