@@ -23,7 +23,7 @@
 
 namespace {
 
-void draw_key_combo(const char *const label, Key &key, Key &other) {
+void draw_key_combo(const char *const label, Key &key, const Key other_key) {
     if (!ImGui::BeginCombo(label, key_name(key))) {
         return;
     }
@@ -31,12 +31,11 @@ void draw_key_combo(const char *const label, Key &key, Key &other) {
     for (std::size_t i = 0; i < KEY_COUNT; i++) {
         const auto option = static_cast<Key>(i);
         const bool selected = key == option;
-        if (!ImGui::Selectable(key_name(option), selected)) {
-            if (option == other) {
-                other = key;
-            }
+        ImGui::BeginDisabled(option == other_key && option != key);
+        if (ImGui::Selectable(key_name(option), selected)) {
             key = option;
         }
+        ImGui::EndDisabled();
         if (selected) {
             ImGui::SetItemDefaultFocus();
         }
