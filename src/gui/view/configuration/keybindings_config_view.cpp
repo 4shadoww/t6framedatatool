@@ -17,13 +17,17 @@
 
 #include "view/configuration/keybindings_config_view.hpp"
 
+#include <array>
+
 #include <imgui.h> // NOLINT
 
 #include "input_key.hpp"
 
 namespace {
 
-void draw_key_combo(const char *const label, Key &key, const Key other_key) {
+constexpr std::size_t KEYBINDING_COUNT = 5;
+
+void draw_key_combo(const char *const label, Key &key, const std::array<Key *, KEYBINDING_COUNT> &keys) {
     if (!ImGui::BeginCombo(label, key_name(key))) {
         return;
     }
@@ -31,7 +35,15 @@ void draw_key_combo(const char *const label, Key &key, const Key other_key) {
     for (std::size_t i = 0; i < KEY_COUNT; i++) {
         const auto option = static_cast<Key>(i);
         const bool selected = key == option;
-        ImGui::BeginDisabled(option == other_key && option != key);
+        bool used = false;
+        for (const Key *const other : keys) {
+            if (other != &key && *other == option) {
+                used = true;
+                break;
+            }
+        }
+
+        ImGui::BeginDisabled(used);
         if (ImGui::Selectable(key_name(option), selected)) {
             key = option;
         }
@@ -48,6 +60,17 @@ void draw_key_combo(const char *const label, Key &key, const Key other_key) {
 
 void KeybindingsConfigView::draw(ConfigurationViewModel &viewModel) {
     ConfigurationData::Keybindings &keybindings = viewModel.configuration().keybindings;
-    draw_key_combo("Open configuration", keybindings.open_config, keybindings.record_toggle);
-    draw_key_combo("Start/stop recording", keybindings.record_toggle, keybindings.open_config);
+    const std::array<Key *, KEYBINDING_COUNT> keys = {
+        &keybindings.open_config,
+        &keybindings.record_toggle,
+        &keybindings.macro1,
+        &keybindings.macro2,
+        &keybindings.macro3,
+    };
+
+    draw_key_combo("Open configuration", keybindings.open_config, keys);
+    draw_key_combo("Start/stop recording", keybindings.record_toggle, keys);
+    draw_key_combo("Macro 1", keybindings.macro1, keys);
+    draw_key_combo("Macro 2", keybindings.macro2, keys);
+    draw_key_combo("Macro 3", keybindings.macro3, keys);
 }

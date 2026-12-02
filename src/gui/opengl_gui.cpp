@@ -300,6 +300,7 @@ void start_gui(GLFWwindow *const window) {
     gui_loop(window);
 
     // GUI has exited
+    view_models.configuration.stop_macro();
     FrameDataAnalyser::stop();
     analyser_thread.join();
     input_dump_stop();

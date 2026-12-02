@@ -15,8 +15,8 @@
   along with this program.    If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifndef REPLAY_CONFIG_VIEW_HPP
-#define REPLAY_CONFIG_VIEW_HPP
+#ifndef RECORD_CONFIG_VIEW_HPP
+#define RECORD_CONFIG_VIEW_HPP
 
 #include "viewmodel/configuration_view_model.hpp"
 

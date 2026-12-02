@@ -18,6 +18,9 @@
 #ifndef FRAME_DATA_ANALYSER_HPP
 #define FRAME_DATA_ANALYSER_HPP
 
+#include <atomic>
+#include <cstdint>
+
 #include "ring_buffer.hpp"
 
 #include "events.hpp"
@@ -45,6 +48,11 @@ public:
     static bool should_stop();
 
     /**
+     * Last game frame sampled by the analyser loop
+     */
+    static uint32_t current_frame();
+
+    /**
      * Reset analysis state for replay
      */
     static void reset();
@@ -67,6 +75,7 @@ public:
 
 private:
     static volatile bool m_stop;
+    static std::atomic<uint32_t> m_current_frame;
     static RingBuffer<GameFrame> m_frame_buffer;
     static bool m_logging;
     static int m_last_player_intent;

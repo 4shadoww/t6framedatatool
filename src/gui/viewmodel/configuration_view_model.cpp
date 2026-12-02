@@ -52,6 +52,12 @@ void ConfigurationViewModel::on_event(const KeyEvent &event) {
         } else {
             start_recording();
         }
+    } else if (event.key == m_configuration->keybindings.macro1) {
+        toggle_macro(0);
+    } else if (event.key == m_configuration->keybindings.macro2) {
+        toggle_macro(1);
+    } else if (event.key == m_configuration->keybindings.macro3) {
+        toggle_macro(2);
     }
 }
 
@@ -161,6 +167,9 @@ bool ConfigurationViewModel::start_recording() {
     if (is_recording()) {
         return true;
     }
+    if (is_macro_playing()) {
+        stop_macro();
+    }
     if (m_frame_dump_path.empty() && m_input_dump_path.empty()) {
         toast("Set an output path");
         return false;
@@ -197,14 +206,114 @@ void ConfigurationViewModel::stop_recording() {
     }
 }
 
-bool ConfigurationViewModel::is_recording() const {
+bool ConfigurationViewModel::is_recording() {
     return frame_dump_active() || input_dump_active();
 }
 
-bool ConfigurationViewModel::is_frame_recording() const {
+bool ConfigurationViewModel::is_frame_recording() {
     return frame_dump_active();
 }
 
-bool ConfigurationViewModel::is_input_recording() const {
+bool ConfigurationViewModel::is_input_recording() {
     return input_dump_active();
+}
+
+std::string &ConfigurationViewModel::macro_path(const int slot) {
+    return m_macro_paths.at(static_cast<std::size_t>(slot));
+}
+
+const std::string &ConfigurationViewModel::macro_path(const int slot) const {
+    return m_macro_paths.at(static_cast<std::size_t>(slot));
+}
+
+bool ConfigurationViewModel::macros_enabled() const {
+    return m_macros_enabled;
+}
+
+bool ConfigurationViewModel::set_macros_enabled(const bool value) {
+    if (value == m_macros_enabled) {
+        return m_macros_enabled;
+    }
+
+    if (value) {
+        if (!vgamepad_available()) {
+            toast("Virtual gamepad is not available");
+            return false;
+        }
+        if (!m_macro_player.enable()) {
+            toast("Failed to create virtual gamepad");
+            return false;
+        }
+        m_macros_enabled = true;
+        toast("Macros enabled");
+    } else {
+        stop_macro();
+        m_macro_player.disable();
+        m_macros_enabled = false;
+        toast("Macros disabled");
+    }
+
+    return m_macros_enabled;
+}
+
+void ConfigurationViewModel::toggle_macro(const int slot) {
+    if (!m_macros_enabled) {
+        toast("Enable macros first");
+        return;
+    }
+
+    if (slot < 0) {
+        return;
+    }
+
+    const auto index = static_cast<std::size_t>(slot);
+    if (index >= MACRO_SLOT_COUNT) {
+        return;
+    }
+
+    if (m_macro_player.is_playing() && m_active_macro_slot == slot) {
+        stop_macro();
+        return;
+    }
+
+    play_macro(slot);
+}
+
+void ConfigurationViewModel::play_macro(const int slot) {
+    if (!m_macros_enabled) {
+        toast("Enable macros first");
+        return;
+    }
+
+    if (is_recording()) {
+        toast("Stop recording first");
+        return;
+    }
+
+    const std::string &path = m_macro_paths.at(static_cast<std::size_t>(slot));
+    if (path.empty()) {
+        toast("Set a macro path");
+        return;
+    }
+
+    stop_macro();
+    if (m_macro_player.start(path)) {
+        m_active_macro_slot = slot;
+        toast("Macro playing");
+    } else {
+        toast("Failed to start macro");
+    }
+}
+
+void ConfigurationViewModel::stop_macro() {
+    m_macro_player.stop();
+    m_active_macro_slot = -1;
+}
+
+bool ConfigurationViewModel::is_macro_playing() const {
+    return m_macro_player.is_playing();
+}
+
+int ConfigurationViewModel::active_macro_slot() const {
+    return m_active_macro_slot;
 }

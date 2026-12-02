@@ -52,6 +52,8 @@
 ///
 volatile bool FrameDataAnalyser::m_stop = false;
 
+std::atomic<uint32_t> FrameDataAnalyser::m_current_frame{0};
+
 RingBuffer<GameFrame> FrameDataAnalyser::m_frame_buffer(FRAME_BUFFER_SIZE);
 
 AttackChain FrameDataAnalyser::m_p1_chain{};
@@ -729,6 +731,7 @@ bool FrameDataAnalyser::loop() {
         log_fatal("failed to read game's current frame number");
         return false;
     }
+    m_current_frame.store(current_frame, std::memory_order_relaxed);
 
     const GameFrame *const previous = m_frame_buffer.head();
     if (previous != nullptr && previous->game_frame == current_frame) {
@@ -804,8 +807,13 @@ bool FrameDataAnalyser::should_stop() {
     return m_stop;
 }
 
+uint32_t FrameDataAnalyser::current_frame() {
+    return m_current_frame.load(std::memory_order_relaxed);
+}
+
 void FrameDataAnalyser::reset() {
     m_stop = false;
+    m_current_frame.store(0, std::memory_order_relaxed);
     m_frame_buffer.clear();
     m_logging = false;
     m_last_player_intent = 0;

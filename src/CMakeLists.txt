@@ -10,6 +10,8 @@ add_subdirectory(memory_reader) # C code
 add_subdirectory(dispatcher) # C++ headers
 add_subdirectory(common) # C++ code
 add_subdirectory(configuration) # C++ headers
+add_subdirectory(vgamepad) # C++ code
+add_subdirectory(replay) # C++ code
 
 if(GUI)
     add_subdirectory(gui)

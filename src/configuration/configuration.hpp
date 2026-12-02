@@ -38,6 +38,9 @@ struct ConfigurationData {
     struct Keybindings {
         Key open_config = Key::F1;
         Key record_toggle = Key::F2;
+        Key macro1 = Key::F3;
+        Key macro2 = Key::F4;
+        Key macro3 = Key::F5;
     };
 
     Ui ui;

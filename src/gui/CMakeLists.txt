@@ -30,6 +30,7 @@ set(SRCS opengl_gui.cpp
          view/configuration_view.cpp
          view/configuration/keybindings_config_view.cpp
          view/configuration/record_config_view.cpp
+         view/configuration/replay_config_view.cpp
          view/configuration/ui_config_view.cpp
          view/frame_data_view.cpp
          view/move_timeline_view.cpp
@@ -59,6 +60,8 @@ target_link_libraries(${TARGET}
     PRIVATE memoryreader
     PRIVATE common
     PRIVATE configuration
+    PRIVATE replay
+    PRIVATE vgamepad
     PRIVATE ${LIBS}
 )
 

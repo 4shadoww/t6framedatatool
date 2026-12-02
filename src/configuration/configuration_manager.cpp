@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <fstream>
+#include <optional>
 #include <string>
 
 #include <toml++/toml.hpp> // NOLINT
@@ -41,6 +42,9 @@ constexpr const char *UI_SCALE_KEY = "scale";
 constexpr const char *KEYBINDINGS_KEY = "keybindings";
 constexpr const char *OPEN_CONFIG_KEY = "open_config";
 constexpr const char *RECORD_TOGGLE_KEY = "record_toggle";
+constexpr const char *MACRO_1_KEY = "macro_1";
+constexpr const char *MACRO_2_KEY = "macro_2";
+constexpr const char *MACRO_3_KEY = "macro_3";
 
 void load_ui(const toml::table &table, ConfigurationData::Ui &ui) {
     if (const toml::value<bool> *const value = table.get_as<bool>(SHOW_COMMAND_HISTORY_KEY)) {
@@ -91,21 +95,35 @@ toml::table save_ui(const ConfigurationData::Ui &ui) {
     };
 }
 
-void load_keybindings(const toml::table &table, ConfigurationData::Keybindings &keybindings) {
-    if (const toml::node *const node = table.get(OPEN_CONFIG_KEY)) {
-        if (const auto value = node->value<std::string>()) {
-            if (const auto key = key_from_name(*value)) {
-                keybindings.open_config = *key;
-            }
-        }
+std::optional<Key> load_key(const toml::table &table, const char *const name) {
+    const toml::node *const node = table.get(name);
+    if (node == nullptr) {
+        return std::nullopt;
     }
 
-    if (const toml::node *const node = table.get(RECORD_TOGGLE_KEY)) {
-        if (const auto value = node->value<std::string>()) {
-            if (const auto key = key_from_name(*value)) {
-                keybindings.record_toggle = *key;
-            }
-        }
+    const auto value = node->value<std::string>();
+    if (!value) {
+        return std::nullopt;
+    }
+
+    return key_from_name(*value);
+}
+
+void load_keybindings(const toml::table &table, ConfigurationData::Keybindings &keybindings) {
+    if (const auto key = load_key(table, OPEN_CONFIG_KEY)) {
+        keybindings.open_config = *key;
+    }
+    if (const auto key = load_key(table, RECORD_TOGGLE_KEY)) {
+        keybindings.record_toggle = *key;
+    }
+    if (const auto key = load_key(table, MACRO_1_KEY)) {
+        keybindings.macro1 = *key;
+    }
+    if (const auto key = load_key(table, MACRO_2_KEY)) {
+        keybindings.macro2 = *key;
+    }
+    if (const auto key = load_key(table, MACRO_3_KEY)) {
+        keybindings.macro3 = *key;
     }
 }
 
@@ -113,6 +131,9 @@ toml::table save_keybindings(const ConfigurationData::Keybindings &keybindings) 
     return toml::table{
         {OPEN_CONFIG_KEY, key_name(keybindings.open_config)},
         {RECORD_TOGGLE_KEY, key_name(keybindings.record_toggle)},
+        {MACRO_1_KEY, key_name(keybindings.macro1)},
+        {MACRO_2_KEY, key_name(keybindings.macro2)},
+        {MACRO_3_KEY, key_name(keybindings.macro3)},
     };
 }
 

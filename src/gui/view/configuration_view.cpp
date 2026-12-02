@@ -23,6 +23,7 @@
 #include "platform_gui.hpp"
 #include "view/configuration/keybindings_config_view.hpp"
 #include "view/configuration/record_config_view.hpp"
+#include "view/configuration/replay_config_view.hpp"
 #include "view/configuration/ui_config_view.hpp"
 
 RelativePanel ConfigurationView::panel(const ImVec2 canvas) {
@@ -54,7 +55,7 @@ void ConfigurationView::draw(const ImVec2 canvas, ConfigurationViewModel &viewMo
 
     ImGui::PushFont(nullptr, OVERLAY_FONT_SIZE);
 
-    bool record_tab_active = false;
+    bool hide_save = false;
     if (ImGui::BeginTabBar("##configuration_tabs")) {
         if (ImGui::BeginTabItem("User Interface")) {
             ImGui::Dummy(content_padding_y);
@@ -73,10 +74,19 @@ void ConfigurationView::draw(const ImVec2 canvas, ConfigurationViewModel &viewMo
         }
 
         if (ImGui::BeginTabItem("Record")) {
-            record_tab_active = true;
+            hide_save = true;
             ImGui::Dummy(content_padding_y);
             ImGui::Indent(content_padding);
             RecordConfigView::draw(viewModel);
+            ImGui::Unindent(content_padding);
+            ImGui::EndTabItem();
+        }
+
+        if (ImGui::BeginTabItem("Replay")) {
+            hide_save = true;
+            ImGui::Dummy(content_padding_y);
+            ImGui::Indent(content_padding);
+            ReplayConfigView::draw(viewModel);
             ImGui::Unindent(content_padding);
             ImGui::EndTabItem();
         }
@@ -91,7 +101,7 @@ void ConfigurationView::draw(const ImVec2 canvas, ConfigurationViewModel &viewMo
         viewModel.set_open(false);
     }
 
-    if (!record_tab_active) {
+    if (!hide_save) {
         draw_config_buttons(viewModel, content_max);
     }
 
