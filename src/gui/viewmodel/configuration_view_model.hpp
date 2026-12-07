@@ -29,7 +29,7 @@
 
 constexpr int DEFAULT_MAX_RECORDING_MB = 10;
 constexpr int MIN_MAX_RECORDING_MB = 1;
-constexpr std::size_t MACRO_SLOT_COUNT = 3;
+constexpr std::size_t MACRO_SLOT_COUNT = REPLAY_MACRO_SLOT_COUNT;
 
 struct ConfigurationModel {
     bool open = false;
@@ -94,7 +94,6 @@ private:
     std::string m_frame_dump_path;
     std::string m_input_dump_path;
     int m_max_recording_mb = DEFAULT_MAX_RECORDING_MB;
-    std::array<std::string, MACRO_SLOT_COUNT> m_macro_paths;
     MacroPlayer m_macro_player;
     bool m_macros_enabled = false;
     int m_active_macro_slot = -1;

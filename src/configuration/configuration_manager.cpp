@@ -45,6 +45,10 @@ constexpr const char *RECORD_TOGGLE_KEY = "record_toggle";
 constexpr const char *MACRO_1_KEY = "macro_1";
 constexpr const char *MACRO_2_KEY = "macro_2";
 constexpr const char *MACRO_3_KEY = "macro_3";
+constexpr const char *REPLAY_KEY = "replay";
+constexpr const char *MACRO_1_PATH_KEY = "macro_1_path";
+constexpr const char *MACRO_2_PATH_KEY = "macro_2_path";
+constexpr const char *MACRO_3_PATH_KEY = "macro_3_path";
 
 void load_ui(const toml::table &table, ConfigurationData::Ui &ui) {
     if (const toml::value<bool> *const value = table.get_as<bool>(SHOW_COMMAND_HISTORY_KEY)) {
@@ -137,6 +141,27 @@ toml::table save_keybindings(const ConfigurationData::Keybindings &keybindings) 
     };
 }
 
+void load_replay(const toml::table &table, ConfigurationData::Replay &replay) {
+    const auto load_path = [&table](const char *const name, std::string &path)
+    {
+        if (const auto *const value = table.get_as<std::string>(name)) {
+            path = value->get();
+        }
+    };
+
+    load_path(MACRO_1_PATH_KEY, replay.macro_paths.at(0));
+    load_path(MACRO_2_PATH_KEY, replay.macro_paths.at(1));
+    load_path(MACRO_3_PATH_KEY, replay.macro_paths.at(2));
+}
+
+toml::table save_replay(const ConfigurationData::Replay &replay) {
+    return toml::table{
+        {MACRO_1_PATH_KEY, replay.macro_paths.at(0)},
+        {MACRO_2_PATH_KEY, replay.macro_paths.at(1)},
+        {MACRO_3_PATH_KEY, replay.macro_paths.at(2)},
+    };
+}
+
 } // namespace
 
 bool ConfigurationManager::load(const std::filesystem::path &path, ConfigurationData &configuration) {
@@ -151,6 +176,11 @@ bool ConfigurationManager::load(const std::filesystem::path &path, Configuration
         const toml::table *const keybindings = table.get_as<toml::table>(KEYBINDINGS_KEY);
         if (keybindings != nullptr) {
             load_keybindings(*keybindings, configuration.keybindings);
+        }
+
+        const toml::table *const replay = table.get_as<toml::table>(REPLAY_KEY);
+        if (replay != nullptr) {
+            load_replay(*replay, configuration.replay);
         }
 
         return true;
@@ -192,6 +222,7 @@ bool ConfigurationManager::save(const std::filesystem::path &path, const Configu
     const toml::table table{
         {UI_KEY, save_ui(configuration.ui)},
         {KEYBINDINGS_KEY, save_keybindings(configuration.keybindings)},
+        {REPLAY_KEY, save_replay(configuration.replay)},
     };
 
     std::ofstream stream(path);

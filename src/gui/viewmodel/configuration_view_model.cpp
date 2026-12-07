@@ -219,11 +219,11 @@ bool ConfigurationViewModel::is_input_recording() {
 }
 
 std::string &ConfigurationViewModel::macro_path(const int slot) {
-    return m_macro_paths.at(static_cast<std::size_t>(slot));
+    return m_configuration->replay.macro_paths.at(static_cast<std::size_t>(slot));
 }
 
 const std::string &ConfigurationViewModel::macro_path(const int slot) const {
-    return m_macro_paths.at(static_cast<std::size_t>(slot));
+    return m_configuration->replay.macro_paths.at(static_cast<std::size_t>(slot));
 }
 
 bool ConfigurationViewModel::macros_enabled() const {
@@ -290,7 +290,7 @@ void ConfigurationViewModel::play_macro(const int slot) {
         return;
     }
 
-    const std::string &path = m_macro_paths.at(static_cast<std::size_t>(slot));
+    const std::string &path = m_configuration->replay.macro_paths.at(static_cast<std::size_t>(slot));
     if (path.empty()) {
         toast("Set a macro path");
         return;

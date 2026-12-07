@@ -83,7 +83,6 @@ void ConfigurationView::draw(const ImVec2 canvas, ConfigurationViewModel &viewMo
         }
 
         if (ImGui::BeginTabItem("Replay")) {
-            hide_save = true;
             ImGui::Dummy(content_padding_y);
             ImGui::Indent(content_padding);
             ReplayConfigView::draw(viewModel);

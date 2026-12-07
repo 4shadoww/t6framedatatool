@@ -18,10 +18,15 @@
 #ifndef CONFIGURATION_HPP
 #define CONFIGURATION_HPP
 
+#include <array>
+#include <cstddef>
+#include <string>
+
 #include "input_key.hpp"
 
 constexpr float MIN_UI_SCALE = 0.5F;
 constexpr float MAX_UI_SCALE = 1.5F;
+constexpr std::size_t REPLAY_MACRO_SLOT_COUNT = 3;
 
 struct ConfigurationData {
     struct Ui {
@@ -43,8 +48,13 @@ struct ConfigurationData {
         Key macro3 = Key::F5;
     };
 
+    struct Replay {
+        std::array<std::string, REPLAY_MACRO_SLOT_COUNT> macro_paths{};
+    };
+
     Ui ui;
     Keybindings keybindings;
+    Replay replay;
 };
 
 #endif
