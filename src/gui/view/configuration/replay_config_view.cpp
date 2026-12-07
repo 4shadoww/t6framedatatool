@@ -29,6 +29,10 @@ void ReplayConfigView::draw(ConfigurationViewModel &viewModel) {
     if (ImGui::Checkbox("Enable macros", &macros_enabled)) {
         macros_enabled = viewModel.set_macros_enabled(macros_enabled);
     }
+    bool strip_empty_frames = viewModel.configuration().replay.strip_empty_frames;
+    if (ImGui::Checkbox("Strip empty frames", &strip_empty_frames)) {
+        viewModel.configuration().replay.strip_empty_frames = strip_empty_frames;
+    }
     if (!vgamepad_available()) {
         ImGui::TextUnformatted("Virtual gamepad is not available");
     }

@@ -39,7 +39,7 @@ public:
 
     bool enable();
     void disable();
-    bool start(const std::string &path);
+    bool start(const std::string &path, bool strip_empty_frames);
     void stop();
     [[nodiscard]] bool is_playing() const;
 

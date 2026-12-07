@@ -17,6 +17,7 @@
 
 #include "macro_player.hpp"
 
+#include <algorithm>
 #include <chrono>
 
 #include "frame_data_analyser.hpp"
@@ -27,6 +28,10 @@
 namespace {
 
 constexpr auto FRAME_POLL_INTERVAL = std::chrono::milliseconds(1);
+
+bool is_empty(const InputDumpRecord &record) {
+    return input_decoding::direction(record.raw) == InputDirection::NEUTRAL && input_decoding::buttons(record.raw) == 0;
+}
 
 } // namespace
 
@@ -52,7 +57,7 @@ void MacroPlayer::disable() {
     m_gamepad.reset();
 }
 
-bool MacroPlayer::start(const std::string &path) {
+bool MacroPlayer::start(const std::string &path, const bool strip_empty_frames) {
     stop();
 
     InputDumpReader reader;
@@ -71,6 +76,21 @@ bool MacroPlayer::start(const std::string &path) {
     if (m_records.empty()) {
         log_error("macro \"%s\" has no records", path.c_str());
         return false;
+    }
+
+    if (strip_empty_frames) {
+        const auto first =
+            std::ranges::find_if(m_records, [](const InputDumpRecord &record) { return !is_empty(record); });
+        if (first == m_records.end()) {
+            log_error("macro \"%s\" has no input", path.c_str());
+            return false;
+        }
+
+        auto last = m_records.end();
+        while (last != first && is_empty(*(last - 1))) {
+            --last;
+        }
+        m_records = std::vector<InputDumpRecord>(first, last);
     }
 
     if (!m_gamepad) {

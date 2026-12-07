@@ -50,6 +50,7 @@ struct ConfigurationData {
 
     struct Replay {
         std::array<std::string, REPLAY_MACRO_SLOT_COUNT> macro_paths{};
+        bool strip_empty_frames = true;
     };
 
     Ui ui;

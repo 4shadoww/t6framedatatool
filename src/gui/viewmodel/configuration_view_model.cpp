@@ -297,7 +297,7 @@ void ConfigurationViewModel::play_macro(const int slot) {
     }
 
     stop_macro();
-    if (m_macro_player.start(path)) {
+    if (m_macro_player.start(path, m_configuration->replay.strip_empty_frames)) {
         m_active_macro_slot = slot;
         toast("Macro playing");
     } else {

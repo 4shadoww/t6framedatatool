@@ -49,6 +49,7 @@ constexpr const char *REPLAY_KEY = "replay";
 constexpr const char *MACRO_1_PATH_KEY = "macro_1_path";
 constexpr const char *MACRO_2_PATH_KEY = "macro_2_path";
 constexpr const char *MACRO_3_PATH_KEY = "macro_3_path";
+constexpr const char *STRIP_EMPTY_FRAMES_KEY = "strip_empty_frames";
 
 void load_ui(const toml::table &table, ConfigurationData::Ui &ui) {
     if (const toml::value<bool> *const value = table.get_as<bool>(SHOW_COMMAND_HISTORY_KEY)) {
@@ -152,6 +153,10 @@ void load_replay(const toml::table &table, ConfigurationData::Replay &replay) {
     load_path(MACRO_1_PATH_KEY, replay.macro_paths.at(0));
     load_path(MACRO_2_PATH_KEY, replay.macro_paths.at(1));
     load_path(MACRO_3_PATH_KEY, replay.macro_paths.at(2));
+
+    if (const auto *const value = table.get_as<bool>(STRIP_EMPTY_FRAMES_KEY)) {
+        replay.strip_empty_frames = value->get();
+    }
 }
 
 toml::table save_replay(const ConfigurationData::Replay &replay) {
@@ -159,6 +164,7 @@ toml::table save_replay(const ConfigurationData::Replay &replay) {
         {MACRO_1_PATH_KEY, replay.macro_paths.at(0)},
         {MACRO_2_PATH_KEY, replay.macro_paths.at(1)},
         {MACRO_3_PATH_KEY, replay.macro_paths.at(2)},
+        {STRIP_EMPTY_FRAMES_KEY, replay.strip_empty_frames},
     };
 }
 
