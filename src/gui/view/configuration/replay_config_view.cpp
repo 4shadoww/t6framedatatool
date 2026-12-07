@@ -21,6 +21,9 @@
 #include <imgui_stdlib.h> // NOLINT
 
 void ReplayConfigView::draw(ConfigurationViewModel &viewModel) {
+#ifdef _WIN32
+    ImGui::TextUnformatted("Replay not supported on Windows");
+#else
     const bool recording = viewModel.is_recording();
     const bool playing = viewModel.is_macro_playing();
 
@@ -53,4 +56,5 @@ void ReplayConfigView::draw(ConfigurationViewModel &viewModel) {
         ImGui::PopID();
         ImGui::EndDisabled();
     }
+#endif
 }
