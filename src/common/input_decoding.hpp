@@ -21,7 +21,6 @@
 #include <cstdint>
 
 #include "frame_data_defs.hpp"
-#include "logging.h"
 
 namespace input_decoding {
 
