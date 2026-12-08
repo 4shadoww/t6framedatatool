@@ -128,6 +128,16 @@ void platform_update_ui_bounds(const int game_x, const int game_y, const int gam
     SetWindowPos(g_window, HWND_TOPMOST, game_x, game_y, game_width, game_height, SWP_NOACTIVATE);
 }
 
+void platform_update_no_game_bounds(const int width, const int height) {
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+
+    const int screen_height = GetSystemMetrics(SM_CYSCREEN);
+    const int y = (screen_height - height) / 2;
+    SetWindowPos(g_window, HWND_TOPMOST, 0, y, width, height, SWP_NOACTIVATE);
+}
+
 void platform_find_game_window() {
     EnumWindows(EnumWindowsProc, 0);
     if (g_game_window == nullptr) {

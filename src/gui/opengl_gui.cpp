@@ -48,6 +48,7 @@
 #include "view/configuration_view.hpp"
 #include "view/frame_data_view.hpp"
 #include "view/move_timeline_view.hpp"
+#include "view/no_game_view.hpp"
 #include "viewmodel/command_history_view_model.hpp"
 #include "viewmodel/configuration_view_model.hpp"
 #include "viewmodel/frame_data_view_model.hpp"
@@ -107,6 +108,12 @@ void setup_style() {
 
 void draw_overlay() {
     const ImVec2 canvas = OverlayCanvas::size();
+
+    if (!view_models.frame_data.is_game_hooked()) {
+        NoGameView::draw(canvas);
+        return;
+    }
+
     if (!configuration_data.ui.show_only_in_practice || view_models.frame_data.is_in_practice()) {
         if (configuration_data.ui.show_move_timeline) {
             MoveTimelineView::draw(canvas, view_models.move_timeline);
@@ -200,7 +207,7 @@ GLFWwindow *setup_gui() {
 }
 
 void gui_state_no_game() {
-    platform_update_ui_bounds(0, 0, MAX_WIDTH, MAX_HEIGTH);
+    platform_update_no_game_bounds(MAX_WIDTH, MAX_HEIGTH);
     view_models.frame_data.on_game_hooked(false);
 }
 

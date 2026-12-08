@@ -34,6 +34,7 @@ set(SRCS opengl_gui.cpp
          view/configuration/ui_config_view.cpp
          view/frame_data_view.cpp
          view/move_timeline_view.cpp
+         view/no_game_view.cpp
          viewmodel/command_history_view_model.cpp
          viewmodel/configuration_view_model.cpp
          viewmodel/frame_data_view_model.cpp

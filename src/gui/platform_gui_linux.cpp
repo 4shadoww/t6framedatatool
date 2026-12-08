@@ -162,6 +162,17 @@ void platform_update_ui_bounds(const int game_x, const int game_y, const int gam
     XMapRaised(g_display, g_window);
 }
 
+void platform_update_no_game_bounds(const int width, const int height) {
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+
+    const int screen_height = DisplayHeight(g_display, DefaultScreen(g_display));
+    const int y = (screen_height - height) / 2;
+    XMoveResizeWindow(g_display, g_window, 0, y, (unsigned int) width, (unsigned int) height);
+    XMapRaised(g_display, g_window);
+}
+
 void platform_find_game_window() {
     unsigned long len = 0;
 

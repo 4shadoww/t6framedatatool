@@ -70,30 +70,6 @@ void draw_advantage(const int advantage) {
     ImGui::TextColored(advantage < 0 ? color_scheme::NEGATIVE : color_scheme::POSITIVE, "%+d", advantage);
 }
 
-void draw_no_game() {
-    ImGui::PushFont(nullptr, OVERLAY_FONT_SIZE);
-
-    draw_label("Startup Frames");
-    ImGui::TextUnformatted("--- (No game hooked)");
-
-    draw_label("Hit Level");
-    ImGui::TextUnformatted("---");
-
-    draw_label("Damage");
-    ImGui::TextUnformatted("---");
-
-    draw_label("Frame Advantage");
-    ImGui::TextUnformatted("---");
-
-    draw_label("Status");
-    ImGui::TextUnformatted("---");
-
-    draw_label("Distance");
-    ImGui::TextUnformatted("---");
-
-    ImGui::PopFont();
-}
-
 void draw_no_frame_data(const FrameDataViewModel &viewModel, const PlayerSide side) {
     ImGui::PushFont(nullptr, OVERLAY_FONT_SIZE);
 
@@ -199,9 +175,7 @@ void FrameDataView::draw(const ImVec2 canvas, const FrameDataViewModel &viewMode
 void FrameDataView::draw_panel(const ImVec2 canvas, const FrameDataViewModel &viewModel, const PlayerSide side) {
     OverlayCanvas::begin_panel(panel(canvas, side), canvas);
 
-    if (!viewModel.is_game_hooked()) {
-        draw_no_game();
-    } else if (!viewModel.has_frame_data()) {
+    if (!viewModel.has_frame_data()) {
         draw_no_frame_data(viewModel, side);
     } else {
         draw_frame_data(viewModel, side);
