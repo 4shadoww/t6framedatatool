@@ -139,7 +139,7 @@ clean: clean_generated
 clean_3rdparty:
 	rm -rf $(3RDPARTY_DIR)
 
-clean_all: clean clean_3rdaprty
+clean_all: clean clean_3rdparty
 
 all: test debug release cli_debug cli_release tools
 
