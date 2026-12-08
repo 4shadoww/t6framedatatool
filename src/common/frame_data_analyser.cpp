@@ -628,7 +628,7 @@ void FrameDataAnalyser::handle_input(const uint32_t game_frame) {
         const InputState input = {
             .game_frame = game_frame,
             .raw = p1_raw.bits,
-            .direction = input_decoding::direction(p1_raw.bits),
+            .direction = input_decoding::direction_p1(p1_raw.bits),
             .buttons = input_decoding::buttons(p1_raw.bits, PlayerSide::LEFT),
             .side = PlayerSide::LEFT,
         };

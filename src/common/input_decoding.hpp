@@ -21,11 +21,14 @@
 #include <cstdint>
 
 #include "frame_data_defs.hpp"
+#include "logging.h"
 
 namespace input_decoding {
 
 constexpr uint32_t DIRECTION_SHIFT = 20U;
-constexpr uint32_t DIRECTION_MASK = 0xFU;
+constexpr uint32_t DIRECTION_MASK = 0x0FU;
+constexpr uint32_t DPAD_SHIFT = 4U;
+constexpr uint32_t DPAD_MASK = 0x0FU;
 
 constexpr uint32_t P1_BUTTON_1_MASK = 0x8000U;
 constexpr uint32_t P1_BUTTON_2_MASK = 0x1000U;
@@ -49,6 +52,17 @@ constexpr uint32_t button(const uint32_t raw, const uint32_t mask, const uint32_
 
 inline InputDirection direction(const uint32_t raw) {
     return static_cast<InputDirection>((raw >> DIRECTION_SHIFT) & DIRECTION_MASK);
+}
+
+inline InputDirection direction_p1(const uint32_t raw) {
+    const InputDirection analog = direction(raw);
+    if (analog != InputDirection::NEUTRAL) {
+        return analog;
+    }
+
+    const uint32_t dpad = (raw >> DPAD_SHIFT) & DPAD_MASK;
+    const uint32_t mapped = (dpad & 0x01U) | ((dpad & 0x04U) >> 1U) | ((dpad & 0x08U) >> 1U) | ((dpad & 0x02U) << 2U);
+    return static_cast<InputDirection>(mapped);
 }
 
 inline uint8_t buttons(const uint32_t raw) {
