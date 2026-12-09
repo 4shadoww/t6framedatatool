@@ -39,6 +39,7 @@ set(SRCS opengl_gui.cpp
          viewmodel/configuration_view_model.cpp
          viewmodel/frame_data_view_model.cpp
          viewmodel/move_timeline_view_model.cpp
+         viewmodel/no_game_view_model.cpp
 )
 set(LIBS glfw glad_gl_core_33 imgui)
 

@@ -33,6 +33,7 @@
 #include "event_bus.hpp"
 #include "frame_data_analyser.hpp"
 #include "frame_dumper.h"
+#include "game_attach_result.hpp"
 #include "game_state_reader.h"
 #include "gui_constants.hpp"
 #include "input_dumper.h"
@@ -53,8 +54,20 @@
 #include "viewmodel/configuration_view_model.hpp"
 #include "viewmodel/frame_data_view_model.hpp"
 #include "viewmodel/move_timeline_view_model.hpp"
+#include "viewmodel/no_game_view_model.hpp"
 
 namespace {
+
+ConfigurationData configuration_data;
+float g_window_scale = 1.0F;
+
+struct {
+    NoGameViewModel no_game;
+    FrameDataViewModel frame_data{&configuration_data};
+    CommandHistoryViewModel command_history{&configuration_data};
+    ConfigurationViewModel configuration{&configuration_data};
+    MoveTimelineViewModel move_timeline;
+} view_models;
 
 class GuiEventReceiver {
 public:
@@ -63,19 +76,11 @@ public:
     }
 
     static void on_event(const GameHookedEvent & /*event*/) {
-        platform_find_game_window();
+        if (!platform_find_game_window()) {
+            view_models.no_game.on_not_hooked(GameAttachResult::WINDOW_NOT_FOUND);
+        }
     }
 };
-
-ConfigurationData configuration_data;
-float g_window_scale = 1.0F;
-
-struct {
-    FrameDataViewModel frame_data{&configuration_data};
-    CommandHistoryViewModel command_history{&configuration_data};
-    ConfigurationViewModel configuration{&configuration_data};
-    MoveTimelineViewModel move_timeline;
-} view_models;
 
 GuiEventReceiver gui_event_receiver;
 
@@ -109,8 +114,8 @@ void setup_style() {
 void draw_overlay() {
     const ImVec2 canvas = OverlayCanvas::size();
 
-    if (!view_models.frame_data.is_game_hooked()) {
-        NoGameView::draw(canvas);
+    if (!view_models.no_game.is_game_hooked()) {
+        NoGameView::draw(canvas, view_models.no_game);
         return;
     }
 
@@ -206,14 +211,15 @@ GLFWwindow *setup_gui() {
     return window;
 }
 
-void gui_state_no_game() {
+void gui_state_no_game(const GameAttachResult error) {
     platform_update_no_game_bounds(MAX_WIDTH, MAX_HEIGTH);
-    view_models.frame_data.on_game_hooked(false);
+    view_models.no_game.on_not_hooked(error);
 }
 
 void analyser_loop() {
     while (true) {
-        if (FrameDataAnalyser::start()) {
+        const GameAttachResult error = FrameDataAnalyser::start();
+        if (error == GameAttachResult::NONE) {
             break;
         }
 
@@ -223,7 +229,7 @@ void analyser_loop() {
         }
 
         log_debug("starting analyser again after timeout");
-        gui_state_no_game();
+        gui_state_no_game(error);
         std::this_thread::sleep_for(std::chrono::seconds(ANALYSER_START_INTERVAL));
     }
 }
@@ -244,7 +250,7 @@ void gui_loop(GLFWwindow *const window) {
 
     while (glfwWindowShouldClose(window) == 0) {
         const ImVec2 canvas = OverlayCanvas::size();
-        const float window_scale = view_models.frame_data.is_game_hooked() ? canvas.y / REFERENCE_UI_HEIGHT : 1.0F;
+        const float window_scale = view_models.no_game.is_game_hooked() ? canvas.y / REFERENCE_UI_HEIGHT : 1.0F;
         const float effective_scale = configuration_data.ui.scale * window_scale;
 
         if (applied_scale != effective_scale) {

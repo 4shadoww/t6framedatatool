@@ -25,6 +25,7 @@
 
 #include "events.hpp"
 #include "frame_data_defs.hpp"
+#include "game_attach_result.hpp"
 #include "game_state_reader.h"
 
 class FrameDataAnalyser {
@@ -40,7 +41,7 @@ public:
     /**
      * Hook-up to game's memory and start analysing frames
      */
-    static bool start();
+    static GameAttachResult start();
     /**
      * Stop the analyser loop
      */
@@ -86,7 +87,7 @@ private:
     static AttackChain m_p1_chain;
     static AttackChain m_p2_chain;
 
-    static bool init();
+    static GameAttachResult init();
     static bool loop();
 
     inline static void log_frame();

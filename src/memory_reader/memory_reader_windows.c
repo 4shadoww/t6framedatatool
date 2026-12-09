@@ -135,7 +135,7 @@ int platform_init_memory_reader(void) {
 
     if (pid == 0) {
         log_error("cannot find the emulator process: %s", RPCS3_NAME);
-        return MR_INIT_ERROR;
+        return MR_INIT_PROCESS_NOT_FOUND;
     }
 
     if (g_h_process != NULL) {

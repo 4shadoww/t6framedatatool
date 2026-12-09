@@ -750,25 +750,26 @@ bool FrameDataAnalyser::loop() {
     return true;
 }
 
-bool FrameDataAnalyser::init() {
+GameAttachResult FrameDataAnalyser::init() {
     const int result = init_memory_reader();
     if (result != MR_INIT_OK) {
-        return false;
+        return parse_game_attach_result(result);
     }
 
     // Analysis logic
     if (!update_game_state()) {
         log_fatal("failed to update game's state");
-        return false;
+        return GameAttachResult::ANALYSER_INIT_FAILED;
     }
 
-    return true;
+    return GameAttachResult::NONE;
 }
 
-bool FrameDataAnalyser::start() {
-    if (!init()) {
-        log_error("failed to init analyser");
-        return false;
+GameAttachResult FrameDataAnalyser::start() {
+    const GameAttachResult init_error = init();
+    if (init_error != GameAttachResult::NONE) {
+        log_error("failed to init analyser: %s", game_attach_result_text(init_error));
+        return init_error;
     }
 
     EventBus::dispatch(GameHookedEvent{});
@@ -779,7 +780,7 @@ bool FrameDataAnalyser::start() {
 
         if (!loop()) {
             // Unrecoverable error has occurred
-            return false;
+            return GameAttachResult::ANALYSER_RUNTIME_FAILED;
         }
         auto end = std::chrono::high_resolution_clock::now();
 
@@ -796,7 +797,7 @@ bool FrameDataAnalyser::start() {
         }
     }
 
-    return true;
+    return GameAttachResult::NONE;
 }
 
 void FrameDataAnalyser::stop() {

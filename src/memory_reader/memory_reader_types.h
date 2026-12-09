@@ -18,6 +18,8 @@
 // Memory reader init values
 #define MR_INIT_OK (0)
 #define MR_INIT_ERROR (-1)
+#define MR_INIT_PROCESS_NOT_FOUND (-2)
+#define MR_INIT_READ_ERROR (-3)
 
 #define READ_ERROR (-1)
 #define READ_OK (0)

@@ -31,7 +31,6 @@ struct FrameDataModel {
     PlayerState p1_status;
     PlayerState p2_status;
     bool in_practice;
-    bool game_hooked;
     bool corrected;
     std::chrono::steady_clock::rep last_update;
 };
@@ -56,16 +55,12 @@ public:
     void on_event(const StatusEvent &event) {
         on_player_status(event);
     }
-    void on_event(const GameHookedEvent & /*event*/) {
-        on_game_hooked(true);
-    }
 
     void on_frame_data(const FrameDataPoint &frame_data);
     void on_frame_data_correction(const FrameDataPoint &frame_data);
     void on_damage_dealt(uint32_t damage, PlayerSide side);
     void on_distance(const float distance);
     void on_player_status(const StatusEvent &status);
-    void on_game_hooked(const bool hooked);
 
     // Accessors for view
     [[nodiscard]] bool has_frame_data() const;
@@ -77,9 +72,6 @@ public:
     }
     [[nodiscard]] PlayerState get_player_state(const PlayerSide side) const {
         return side == PlayerSide::LEFT ? m_model.p1_status : m_model.p2_status;
-    }
-    [[nodiscard]] bool is_game_hooked() const {
-        return m_model.game_hooked;
     }
     [[nodiscard]] bool is_in_practice() const {
         return m_model.in_practice;

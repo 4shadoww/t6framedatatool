@@ -26,7 +26,6 @@ FrameDataViewModel::FrameDataViewModel(ConfigurationData *configuration) noexcep
     EventBus::subscribe<DamageDealtEvent>(this);
     EventBus::subscribe<DistanceEvent>(this);
     EventBus::subscribe<StatusEvent>(this);
-    EventBus::subscribe<GameHookedEvent>(this);
 }
 
 bool FrameDataViewModel::show_frame_data(const PlayerSide side) const {
@@ -92,9 +91,6 @@ void FrameDataViewModel::on_player_status(const StatusEvent &status) {
     m_model.p1_status = status.p1;
     m_model.p2_status = status.p2;
     m_model.in_practice = status.in_practice;
-}
-void FrameDataViewModel::on_game_hooked(const bool hooked) {
-    m_model.game_hooked = hooked;
 }
 
 // Accessors for view

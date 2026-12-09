@@ -19,10 +19,11 @@
 #define NO_GAME_VIEW_HPP
 
 #include "component/overlay_canvas.hpp"
+#include "viewmodel/no_game_view_model.hpp"
 
 class NoGameView {
 public:
-    static void draw(const ImVec2 canvas);
+    static void draw(const ImVec2 canvas, const NoGameViewModel &viewModel);
 };
 
 #endif

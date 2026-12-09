@@ -283,13 +283,14 @@ int init_memory_reader(void) {
     g_p1.player_num = 1;
     g_p2.player_num = 2;
 
-    if (platform_init_memory_reader() == MR_INIT_ERROR) {
-        return MR_INIT_ERROR;
+    const int platform_result = platform_init_memory_reader();
+    if (platform_result != MR_INIT_OK) {
+        return platform_result;
     }
     // Player side
     int32_t value = 0;
     if (read_4bytes(PLAYER_SIDE_PTR, &value) == READ_ERROR) {
-        return MR_INIT_ERROR;
+        return MR_INIT_READ_ERROR;
     }
 
     value += PLAYER_SIDE_OFFSET;
@@ -298,7 +299,7 @@ int init_memory_reader(void) {
     // Player 1 attack seq
     value = 0;
     if (read_4bytes(P1_ATTACK_SEQ_PTR, &value) == READ_ERROR) {
-        return MR_INIT_ERROR;
+        return MR_INIT_READ_ERROR;
     }
 
     value += P1_ATTACK_SEQ_OFFSET;
@@ -307,7 +308,7 @@ int init_memory_reader(void) {
     // Player 2 attack seq
     value = 0;
     if (read_4bytes(P2_ATTACK_SEQ_PTR, &value) == READ_ERROR) {
-        return MR_INIT_ERROR;
+        return MR_INIT_READ_ERROR;
     }
 
     value += P2_ATTACK_SEQ_OFFSET;
@@ -315,7 +316,7 @@ int init_memory_reader(void) {
 
     // Player moveset infos
     if (update_moveset_infos(0) == READ_ERROR) {
-        return MR_INIT_ERROR;
+        return MR_INIT_READ_ERROR;
     }
 
     return MR_INIT_OK;

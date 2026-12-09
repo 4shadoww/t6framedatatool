@@ -138,20 +138,21 @@ void platform_update_no_game_bounds(const int width, const int height) {
     SetWindowPos(g_window, HWND_TOPMOST, 0, y, width, height, SWP_NOACTIVATE);
 }
 
-void platform_find_game_window() {
+bool platform_find_game_window() {
     EnumWindows(EnumWindowsProc, 0);
     if (g_game_window == nullptr) {
         log_error("no game window found");
-        return;
+        return false;
     }
 
     // Get initial position
     RECT rect;
     if (GetWindowRect(g_game_window, &rect) == 0) {
-        return;
+        return false;
     }
 
     platform_update_ui_bounds(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
+    return true;
 }
 
 void platform_focus_overlay() {

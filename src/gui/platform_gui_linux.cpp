@@ -173,13 +173,13 @@ void platform_update_no_game_bounds(const int width, const int height) {
     XMapRaised(g_display, g_window);
 }
 
-void platform_find_game_window() {
+bool platform_find_game_window() {
     unsigned long len = 0;
 
     Window *const windows = get_windows(&len);
 
     if (windows == nullptr) {
-        return;
+        return false;
     }
 
     bool found = false;
@@ -209,7 +209,7 @@ void platform_find_game_window() {
 
     if (!found) {
         log_error("no game window found");
-        return;
+        return false;
     }
 
     XSelectInput(g_event_display, g_game_window, StructureNotifyMask);
@@ -217,6 +217,7 @@ void platform_find_game_window() {
     XWindowAttributes xwa;
     XGetWindowAttributes(g_display, g_game_window, &xwa);
     platform_update_ui_bounds(xwa.x, xwa.y, xwa.width, xwa.height);
+    return true;
 }
 
 void platform_focus_overlay() {

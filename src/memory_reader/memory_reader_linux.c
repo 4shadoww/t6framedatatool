@@ -192,7 +192,7 @@ int platform_init_memory_reader(void) {
 
     if (g_pid == -1) {
         log_error("cannot find the emulator process");
-        return MR_INIT_ERROR;
+        return MR_INIT_PROCESS_NOT_FOUND;
     }
 
     log_info("attached to emulator process %d", (int) g_pid);

@@ -22,7 +22,7 @@ struct GLFWwindow;
 bool platform_make_overlay(GLFWwindow *window);
 void platform_update_ui_bounds(const int game_x, const int game_y, const int game_width, const int game_height);
 void platform_update_no_game_bounds(const int width, const int height);
-void platform_find_game_window();
+bool platform_find_game_window();
 void platform_update();
 void platform_focus_overlay();
 void platform_focus_game();
