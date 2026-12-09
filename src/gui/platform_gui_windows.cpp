@@ -43,6 +43,28 @@ HWND g_game_window;
 HWINEVENTHOOK g_h_win_event_hook;
 std::array<bool, KEY_COUNT> g_key_down{};
 
+bool game_client_rect(RECT *const rect) {
+    if (g_game_window == nullptr || rect == nullptr) {
+        return false;
+    }
+
+    RECT client;
+    if (GetClientRect(g_game_window, &client) == 0) {
+        return false;
+    }
+
+    POINT origin = {0, 0};
+    if (ClientToScreen(g_game_window, &origin) == 0) {
+        return false;
+    }
+
+    rect->left = origin.x;
+    rect->top = origin.y;
+    rect->right = origin.x + client.right;
+    rect->bottom = origin.y + client.bottom;
+    return true;
+}
+
 VOID CALLBACK WinEventProc(HWINEVENTHOOK /*hWinEventHook*/,
                            DWORD event,
                            HWND hwnd,
@@ -53,8 +75,9 @@ VOID CALLBACK WinEventProc(HWINEVENTHOOK /*hWinEventHook*/,
     if (hwnd != g_game_window || event != EVENT_OBJECT_LOCATIONCHANGE) {
         return;
     }
+
     RECT rect;
-    if (GetWindowRect(g_game_window, &rect) == 0) {
+    if (!game_client_rect(&rect)) {
         return;
     }
 
@@ -147,7 +170,7 @@ bool platform_find_game_window() {
 
     // Get initial position
     RECT rect;
-    if (GetWindowRect(g_game_window, &rect) == 0) {
+    if (!game_client_rect(&rect)) {
         return false;
     }
 
