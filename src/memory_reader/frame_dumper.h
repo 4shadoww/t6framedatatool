@@ -29,6 +29,7 @@ extern "C" {
 
 #define FRAME_DUMP_MAGIC "T6FD"
 #define FRAME_DUMP_VERSION 2
+#define FRAME_DUMP_EXTENSION ".t6dump"
 
 // Header of a recorded frame dump
 struct FrameDumpHeader {

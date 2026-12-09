@@ -19,6 +19,7 @@
 
 #include <pthread.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "dump_path.h"
 #include "dump_session.h"
@@ -49,9 +50,28 @@ void frame_dump_set_max_bytes(const uint64_t max_bytes) {
     pthread_mutex_unlock(&g_frame_dump_mutex);
 }
 
-int frame_dump_start(const char *path) {
-    if (path == NULL || path[0] == '\0') {
+int frame_dump_start(const char *base_path) {
+    if (base_path == NULL || base_path[0] == '\0') {
         log_error("no frame dump path given");
+        return READ_ERROR;
+    }
+
+    char path[DUMP_PATH_MAX];
+    const size_t base_len = strlen(base_path);
+    const size_t extension_len = strlen(FRAME_DUMP_EXTENSION);
+    bool has_extension = false;
+    if (base_len >= extension_len) {
+        has_extension = strcmp(base_path + base_len - extension_len, FRAME_DUMP_EXTENSION) == 0;
+    }
+
+    // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
+    const int written = snprintf(path,
+                                 sizeof(path),
+                                 has_extension ? "%s" : "%s%s",
+                                 base_path,
+                                 has_extension ? "" : FRAME_DUMP_EXTENSION);
+    if (written < 0 || written >= (int) sizeof(path)) {
+        log_error("frame dump path is too long");
         return READ_ERROR;
     }
 
