@@ -91,8 +91,10 @@ struct AttackChain {
     uint32_t connection_frame;
     int32_t connection_move_index;
     bool reaction_logged;
-    uint32_t first_active_frame;
-    uint32_t last_active_frame;
+    // Move data of the last connection
+    uint32_t hit_first_active;
+    uint32_t hit_last_active;
+    uint32_t hit_damage;
     HitLevel hit_level;
     uint32_t damage;
     // Game frame when the defender can act again, from the last connection

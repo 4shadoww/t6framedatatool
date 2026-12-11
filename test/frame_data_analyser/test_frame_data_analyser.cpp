@@ -58,8 +58,8 @@ TEST(frame_data_analyser, alisa_des_1_reports_knockdown) {
 
     // FIXME: advantage does not match CSV DES.1 block -9.
     expect_frame_data_events(harness.frame_data_events(),
-                             event(14, 14U, 40U, 19, false, 0, 0U, 0U, -19, false),
-                             event(14, 14U, 40U, 23, true, 0, 0U, 0U, -23, true));
+                             event(15, 15U, 40U, 19, false, 0, 0U, 0U, -19, false),
+                             event(16, 16U, 17U, 23, true, 0, 0U, 0U, -23, true));
     expect_frame_data_correction_events(harness.frame_data_correction_events());
 }
 
@@ -67,7 +67,7 @@ TEST(frame_data_analyser, alisa_des_1_block) {
     ReplayHarness harness;
 
     ASSERT_TRUE(harness.replay(test_data("t6_alisa_des_1_block.t6dump")));
-    expect_frame_data_events(harness.frame_data_events(), event(15, 14U, 40U, -9, false, 0, 0U, 0U, 9, false));
+    expect_frame_data_events(harness.frame_data_events(), event(15, 15U, 40U, -9, false, 0, 0U, 0U, 9, false));
     expect_frame_data_correction_events(harness.frame_data_correction_events());
 }
 
@@ -84,6 +84,23 @@ TEST(frame_data_analyser, jin_1_block) {
 
     ASSERT_TRUE(harness.replay(test_data("t6_jin_1_block.t6dump")));
     expect_frame_data_events(harness.frame_data_events(), event(10, 10U, 10U, 1, false, 0, 0U, 0U, -1, false));
+    expect_frame_data_correction_events(harness.frame_data_correction_events());
+}
+
+TEST(frame_data_analyser, jin_1_2_3_hit) {
+    ReplayHarness harness;
+
+    ASSERT_TRUE(harness.replay(test_data("t6_jin_1_2_3_hit.t6dump")));
+    expect_frame_data_events(harness.frame_data_events(),
+                             event(10, 10U, 10U, 8, false, 0, 0U, 0U, -8, false),
+                             event(10, 10U, 10U, 3, false, 0, 0U, 0U, -3, false),
+                             event(24, 24U, 26U, 31, true, 0, 0U, 0U, -31, true));
+
+    const auto &events = harness.frame_data_events();
+    ASSERT_EQ(events.size(), 3U);
+    EXPECT_EQ(events.at(0).data.p1.damage, 8U);
+    EXPECT_EQ(events.at(1).data.p1.damage, 14U);
+    EXPECT_EQ(events.at(2).data.p1.damage, 24U);
     expect_frame_data_correction_events(harness.frame_data_correction_events());
 }
 
@@ -119,9 +136,9 @@ TEST(frame_data_analyser, king_d_3_4_4_hit) {
     ReplayHarness harness;
 
     ASSERT_TRUE(harness.replay(test_data("t6_king_d-3-4_4_hit.t6dump")));
-    expect_frame_data_events(harness.frame_data_events(), event(16, 16U, 16U, -13, false, 0, 0U, 0U, 13, false));
+    expect_frame_data_events(harness.frame_data_events(), event(29, 29U, 29U, -13, false, 0, 0U, 0U, 13, false));
     ASSERT_EQ(harness.frame_data_events().size(), 1U);
-    EXPECT_EQ(harness.frame_data_events().front().data.p1.damage, 24U);
+    EXPECT_EQ(harness.frame_data_events().front().data.p1.damage, 8U);
     expect_frame_data_correction_events(harness.frame_data_correction_events());
 }
 
@@ -173,7 +190,7 @@ TEST(frame_data_analyser, alisa_ub_3_2_block) {
     // FIXME: advantage not validated against CSV.
     expect_frame_data_events(harness.frame_data_events(),
                              event(20, 20U, 21U, -8, false, 0, 0U, 0U, 8, false),
-                             event(18, 17U, 22U, 0, false, 0, 0U, 0U, 0, false));
+                             event(17, 17U, 22U, 0, false, 0, 0U, 0U, 0, false));
     expect_frame_data_correction_events(harness.frame_data_correction_events());
 }
 

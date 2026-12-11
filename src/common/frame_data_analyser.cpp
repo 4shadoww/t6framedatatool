@@ -234,15 +234,9 @@ void FrameDataAnalyser::track_chain(const PlayerFrame *const previous,
         }
         *chain = {};
         chain->start_frame = game_frame;
-        chain->first_active_frame = current->move.first_active_frame;
-        chain->last_active_frame = current->move.last_active_frame;
         if (m_logging) {
             log_info("MARK STARTUP P%d: %u", chain == &m_p1_chain ? 1 : 2, game_frame);
         }
-    } else if (chain->first_connection == 0 && chain->last_active_frame == 0) {
-        // The chain started from a move without a hitbox, the active window comes from this move
-        chain->first_active_frame = current->move.first_active_frame;
-        chain->last_active_frame = current->move.last_active_frame;
     }
 
     if (current->move.hit_level != 0) {
@@ -332,12 +326,12 @@ void FrameDataAnalyser::report_chain(AttackChain *const chain, const bool p2, co
     const uint32_t attacker_free = chain->anim_start + recovery;
     const int32_t frame_advantage = (int32_t) chain->defender_free - (int32_t) attacker_free;
 
-    const struct PlayerFrameData attacker = {
-        .startup_frames = (int32_t) (chain->first_connection - chain->start_frame),
-        .first_active_frame = chain->first_active_frame,
-        .last_active_frame = chain->last_active_frame,
+    const struct PlayerFrameData attacker_data = {
+        .startup_frames = (int32_t) chain->hit_first_active,
+        .first_active_frame = chain->hit_first_active,
+        .last_active_frame = chain->hit_last_active,
         .hit_level = chain->hit_level,
-        .damage = chain->damage,
+        .damage = chain->hit_damage,
         .frame_advantage = frame_advantage,
         .knock_down = chain->knock_down,
         .is_attacker = true,
@@ -357,8 +351,8 @@ void FrameDataAnalyser::report_chain(AttackChain *const chain, const bool p2, co
     };
 
     const struct FrameDataPoint data_point = {
-        .p1 = p2 ? defender : attacker,
-        .p2 = p2 ? attacker : defender,
+        .p1 = p2 ? defender : attacker_data,
+        .p2 = p2 ? attacker_data : defender,
         .player_side = m_player_side,
         .game_frame = m_frame_buffer.head()->game_frame,
     };
@@ -388,6 +382,10 @@ void FrameDataAnalyser::calculate_connection(const GameFrame *const previous,
         attacker = p2 ? &previous->p2 : &previous->p1;
     }
     const bool throw_move = is_throw_move(attacker);
+
+    chain->hit_first_active = attacker->move.first_active_frame;
+    chain->hit_last_active = attacker->move.last_active_frame;
+    chain->hit_damage = attacker->move.damage;
 
     if (m_logging) {
         const PlayerFrame *const previous_defender = p2 ? &previous->p1 : &previous->p2;
@@ -449,6 +447,7 @@ void FrameDataAnalyser::calculate_connection(const GameFrame *const previous,
     if (throw_move) {
         if (attacker->throw_damage != 0) {
             chain->damage = attacker->throw_damage;
+            chain->hit_damage = chain->damage;
         }
         return;
     }
