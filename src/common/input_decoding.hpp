@@ -34,11 +34,11 @@ constexpr uint32_t P1_BUTTON_2_MASK = 0x1000U;
 constexpr uint32_t P1_BUTTON_3_MASK = 0x4000U;
 constexpr uint32_t P1_BUTTON_4_MASK = 0x2000U;
 
-// Player 2 reports buttons in the least significant byte
-constexpr uint32_t P2_BUTTON_1_MASK = 0x0010U;
-constexpr uint32_t P2_BUTTON_2_MASK = 0x0020U;
+constexpr uint32_t P2_DPAD_SHIFT = 20U;
+constexpr uint32_t P2_BUTTON_1_MASK = 0x0080U;
+constexpr uint32_t P2_BUTTON_2_MASK = 0x0010U;
 constexpr uint32_t P2_BUTTON_3_MASK = 0x0040U;
-constexpr uint32_t P2_BUTTON_4_MASK = 0x0080U;
+constexpr uint32_t P2_BUTTON_4_MASK = 0x0020U;
 
 constexpr uint32_t BUTTON_1 = 1U << 0U;
 constexpr uint32_t BUTTON_2 = 1U << 1U;
@@ -64,18 +64,20 @@ inline InputDirection direction_p1(const uint32_t raw) {
     return static_cast<InputDirection>(mapped);
 }
 
+inline InputDirection direction_p2(const uint32_t raw) {
+    const uint32_t dpad = (raw >> P2_DPAD_SHIFT) & DPAD_MASK;
+    const uint32_t mapped = (dpad & 0x01U) | ((dpad & 0x04U) >> 1U) | ((dpad & 0x08U) >> 1U) | ((dpad & 0x02U) << 2U);
+    return static_cast<InputDirection>(mapped);
+}
+
 inline uint8_t buttons(const uint32_t raw) {
     return static_cast<uint8_t>(button(raw, P1_BUTTON_1_MASK, BUTTON_1) | button(raw, P1_BUTTON_2_MASK, BUTTON_2) |
                                 button(raw, P1_BUTTON_3_MASK, BUTTON_3) | button(raw, P1_BUTTON_4_MASK, BUTTON_4));
 }
 
-inline uint8_t buttons(const uint32_t raw, const PlayerSide side) {
-    if (side == PlayerSide::RIGHT) {
-        return static_cast<uint8_t>(button(raw, P2_BUTTON_1_MASK, BUTTON_1) | button(raw, P2_BUTTON_2_MASK, BUTTON_2) |
-                                    button(raw, P2_BUTTON_3_MASK, BUTTON_3) | button(raw, P2_BUTTON_4_MASK, BUTTON_4));
-    }
-
-    return buttons(raw);
+inline uint8_t buttons_p2(const uint32_t raw) {
+    return static_cast<uint8_t>(button(raw, P2_BUTTON_1_MASK, BUTTON_1) | button(raw, P2_BUTTON_2_MASK, BUTTON_2) |
+                                button(raw, P2_BUTTON_3_MASK, BUTTON_3) | button(raw, P2_BUTTON_4_MASK, BUTTON_4));
 }
 
 } // namespace input_decoding
