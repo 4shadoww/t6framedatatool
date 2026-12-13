@@ -118,6 +118,38 @@ bool setup_hook() {
     return g_h_win_event_hook != nullptr;
 }
 
+HWND overlay_insert_after() {
+    if (g_game_window == nullptr) {
+        return HWND_TOP;
+    }
+
+    HWND const insert_after = GetWindow(g_game_window, GW_HWNDPREV);
+    return insert_after != nullptr ? insert_after : HWND_TOP;
+}
+
+void raise_overlay_above_game() {
+    if (g_window == nullptr || g_game_window == nullptr) {
+        return;
+    }
+
+    const HWND insert_after = overlay_insert_after();
+    if (insert_after == g_window) {
+        return;
+    }
+
+    SetWindowPos(g_window, insert_after, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+void set_overlay_bounds(const int x, const int y, const int width, const int height) {
+    const HWND insert_after = overlay_insert_after();
+    if (insert_after == g_window) {
+        SetWindowPos(g_window, nullptr, x, y, width, height, SWP_NOACTIVATE | SWP_NOZORDER);
+        return;
+    }
+
+    SetWindowPos(g_window, insert_after, x, y, width, height, SWP_NOACTIVATE);
+}
+
 } // namespace
 
 bool platform_make_overlay(GLFWwindow *window) {
@@ -127,7 +159,7 @@ bool platform_make_overlay(GLFWwindow *window) {
         return false;
     }
 
-    SetWindowLongPtr(g_window, GWL_EXSTYLE, WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST);
+    SetWindowLongPtr(g_window, GWL_EXSTYLE, WS_EX_LAYERED | WS_EX_TRANSPARENT);
 
     // Window styles
     LONG style = GetWindowLong(g_window, GWL_STYLE);
@@ -148,7 +180,7 @@ void platform_update_ui_bounds(const int game_x, const int game_y, const int gam
         return;
     }
 
-    SetWindowPos(g_window, HWND_TOPMOST, game_x, game_y, game_width, game_height, SWP_NOACTIVATE);
+    set_overlay_bounds(game_x, game_y, game_width, game_height);
 }
 
 void platform_update_no_game_bounds(const int width, const int height) {
@@ -202,6 +234,8 @@ void platform_update() {
         TranslateMessage(&msg);
         DispatchMessage(&msg);
     }
+
+    raise_overlay_above_game();
 
     for (std::size_t i = 0; i < KEY_COUNT; i++) {
         const int vk = VK_F1 + static_cast<int>(i);

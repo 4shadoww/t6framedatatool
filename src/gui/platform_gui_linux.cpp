@@ -42,6 +42,55 @@ Display *g_display;
 Display *g_event_display;
 std::array<bool, KEY_COUNT> g_key_down{};
 
+int handle_x_error(Display * /*display*/, XErrorEvent *const event) { // NOLINT(misc-const-correctness)
+    log_warn("X11 error %d for resource 0x%lx", event->error_code, event->resourceid);
+    return 0;
+}
+
+Window top_level_window(Window window) {
+    const Window root = DefaultRootWindow(g_display);
+    Window current = window;
+
+    while (current != 0) {
+        Window root_return = 0;
+        Window parent_return = 0;
+        Window *children = nullptr;
+        unsigned int child_count = 0;
+        if (XQueryTree(g_display, current, &root_return, &parent_return, &children, &child_count) == 0) {
+            return 0;
+        }
+        if (children != nullptr) {
+            XFree(children);
+        }
+        if (parent_return == root || parent_return == 0) {
+            return current;
+        }
+        current = parent_return;
+    }
+
+    return 0;
+}
+
+void raise_overlay_above_game() {
+    if (g_game_window == 0) {
+        XMapRaised(g_display, g_window);
+        return;
+    }
+
+    const Window sibling = top_level_window(g_game_window);
+    if (sibling == 0) {
+        g_game_window = 0;
+        XMapRaised(g_display, g_window);
+        return;
+    }
+
+    XWindowChanges changes{};
+    changes.sibling = sibling;
+    changes.stack_mode = Above;
+    XMapWindow(g_display, g_window);
+    XConfigureWindow(g_display, g_window, CWSibling | CWStackMode, &changes);
+}
+
 char *read_string_property(const Window window, const char *const property_name, unsigned long *const len) {
     const Atom prop = XInternAtom(g_display, property_name, False);
     Atom type = 0;
@@ -125,6 +174,7 @@ bool window_match(const char *const window_class,
 } // namespace
 
 bool platform_make_overlay(GLFWwindow *const window) {
+    XSetErrorHandler(handle_x_error);
     g_display = glfwGetX11Display();
     if (g_display == nullptr) {
         log_error("failed to get GLFW X11 display");
@@ -159,7 +209,7 @@ void platform_update_ui_bounds(const int game_x, const int game_y, const int gam
     }
 
     XMoveResizeWindow(g_display, g_window, game_x, game_y, (unsigned int) game_width, (unsigned int) game_height);
-    XMapRaised(g_display, g_window);
+    raise_overlay_above_game();
 }
 
 void platform_update_no_game_bounds(const int width, const int height) {
@@ -248,10 +298,19 @@ void platform_update() {
         XEvent e;
         XNextEvent(g_event_display, &e);
 
+        if (e.type == DestroyNotify && e.xdestroywindow.window == g_game_window) {
+            g_game_window = 0;
+            continue;
+        }
+
         if (e.type == ConfigureNotify && e.xconfigure.window == g_game_window) {
             const XConfigureEvent xce = e.xconfigure;
             platform_update_ui_bounds(xce.x, xce.y, xce.width, xce.height);
         }
+    }
+
+    if (g_game_window != 0) {
+        raise_overlay_above_game();
     }
 
     std::array<char, 32> keys{};
