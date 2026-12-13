@@ -144,3 +144,4 @@ clean_all: clean clean_3rdparty
 all: test debug release cli_debug cli_release tools
 
 rat: release check cli_release check test run_test
+	cp $(BUILD_DIR_RELEASE)/compile_commands.json .
