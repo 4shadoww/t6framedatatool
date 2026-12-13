@@ -23,6 +23,7 @@
 
 constexpr float OVERLAY_FONT_SIZE = 25.0F;
 constexpr float REFERENCE_UI_HEIGHT = 1080.0F;
+constexpr double TARGET_FPS = 60.0;
 constexpr int MAX_WIDTH = static_cast<int>(OVERLAY_FONT_SIZE * 24.0F);
 constexpr int MAX_HEIGTH = static_cast<int>(OVERLAY_FONT_SIZE * 12.0F);
 

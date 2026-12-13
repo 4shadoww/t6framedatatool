@@ -249,6 +249,11 @@ void gui_loop(GLFWwindow *const window) {
     bool config_open_last = false;
     float applied_scale = configuration_data.ui.scale;
 
+    using Clock = std::chrono::steady_clock;
+    const Clock::duration frame_duration =
+        std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(1.0 / TARGET_FPS));
+    Clock::time_point next_frame = Clock::now();
+
     while (glfwWindowShouldClose(window) == 0) {
         const ImVec2 canvas = OverlayCanvas::size();
         const float window_scale = view_models.no_game.is_game_hooked() ? canvas.y / REFERENCE_UI_HEIGHT : 1.0F;
@@ -299,6 +304,13 @@ void gui_loop(GLFWwindow *const window) {
 
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         glfwSwapBuffers(window);
+
+        next_frame += frame_duration;
+        const Clock::time_point now = Clock::now();
+        if (next_frame < now) {
+            next_frame = now;
+        }
+        std::this_thread::sleep_until(next_frame);
     }
 
     ImGui_ImplOpenGL3_Shutdown();
