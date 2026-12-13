@@ -21,6 +21,7 @@
 
 #include "gui_constants.hpp"
 #include "platform_gui.hpp"
+#include "version.hpp"
 #include "view/configuration/keybindings_config_view.hpp"
 #include "view/configuration/record_config_view.hpp"
 #include "view/configuration/replay_config_view.hpp"
@@ -114,6 +115,15 @@ void ConfigurationView::draw(const ImVec2 canvas, ConfigurationViewModel &viewMo
 
         ImGui::GetWindowDrawList()->AddText(text_position, ImGui::GetColorU32(ImGuiCol_TextDisabled), text);
     }
+
+    const char *const version_text = "v" VERSION;
+    const ImVec2 version_size = ImGui::CalcTextSize(version_text);
+    const ImVec2 window_position = ImGui::GetWindowPos();
+    const ImVec2 window_size = ImGui::GetWindowSize();
+    const float version_padding = ui::em(0.6F);
+    const ImVec2 version_position(window_position.x + window_size.x - version_size.x - version_padding,
+                                  window_position.y + window_size.y - version_size.y - version_padding);
+    ImGui::GetWindowDrawList()->AddText(version_position, ImGui::GetColorU32(ImGuiCol_TextDisabled), version_text);
 
     ImGui::PopFont();
 
