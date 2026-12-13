@@ -323,7 +323,7 @@ void FrameDataAnalyser::report_replaced_string(const PlayerFrame *const previous
 // Frame advantage from the idle cancel of the finisher and the recovery of the
 // defender recorded on the last connection
 void FrameDataAnalyser::report_chain(AttackChain *const chain, const bool p2, const uint32_t recovery) {
-    const uint32_t attacker_free = chain->anim_start + recovery;
+    const uint32_t attacker_free = chain->hit_start_frame + recovery;
     const int32_t frame_advantage = (int32_t) chain->defender_free - (int32_t) attacker_free;
 
     const struct PlayerFrameData attacker_data = {
@@ -383,9 +383,18 @@ void FrameDataAnalyser::calculate_connection(const GameFrame *const previous,
     }
     const bool throw_move = is_throw_move(attacker);
 
+    chain->hit_start_frame = chain->anim_start;
     chain->hit_first_active = attacker->move.first_active_frame;
     chain->hit_last_active = attacker->move.last_active_frame;
     chain->hit_damage = attacker->move.damage;
+
+    const uint32_t first_active = attacker->move.first_active_frame;
+    if (!throw_move && chain->first_connection == 0 && first_active != 0 && frame >= first_active) {
+        const uint32_t active_start = attacker->move.start_frame + first_active;
+        if (frame < active_start) {
+            chain->hit_start_frame = frame - first_active;
+        }
+    }
 
     if (m_logging) {
         const PlayerFrame *const previous_defender = p2 ? &previous->p1 : &previous->p2;

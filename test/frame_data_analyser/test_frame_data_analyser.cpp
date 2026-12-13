@@ -47,7 +47,7 @@ TEST(frame_data_analyser, alisa_u4_reports_knockdown) {
     ASSERT_TRUE(harness.replay(test_data("t6_alisa_u4_kd.t6dump")));
 
     // FIXME: advantage does not match CSV u+4 block -15~-14.
-    expect_frame_data_events(harness.frame_data_events(), event(15, 15U, 16U, 12, true, 0, 0U, 0U, -12, true));
+    expect_frame_data_events(harness.frame_data_events(), event(15, 15U, 16U, 16, true, 0, 0U, 0U, -16, true));
     expect_frame_data_correction_events(harness.frame_data_correction_events());
 }
 
@@ -209,5 +209,19 @@ TEST(frame_data_analyser, alisa_des_f_f_1_2_block) {
     ASSERT_TRUE(harness.replay(test_data("t6_alisa_des_f_f_1-2_block.t6dump")));
     // FIXME: advantage not validated against CSV.
     expect_frame_data_events(harness.frame_data_events(), event(12, 12U, 30U, -5, false, 0, 0U, 0U, 5, false));
+    expect_frame_data_correction_events(harness.frame_data_correction_events());
+}
+
+TEST(frame_data_analyser, yoshimitsu_ind_1_block) {
+    ReplayHarness harness;
+
+    ASSERT_TRUE(harness.replay(test_data("t6_yoshimitsu_ind-1_block.t6dump")));
+    // FIXME: startup 58 does not match CSV IND.1 i53~54.
+    expect_frame_data_events(harness.frame_data_events(),
+                             event(58, 58U, 60U, 0, false, 0, 0U, 0U, 0, false));
+
+    const auto &events = harness.frame_data_events();
+    ASSERT_EQ(events.size(), 1U);
+    EXPECT_EQ(events.front().data.p1.damage, 18U);
     expect_frame_data_correction_events(harness.frame_data_correction_events());
 }

@@ -92,6 +92,7 @@ struct AttackChain {
     int32_t connection_move_index;
     bool reaction_logged;
     // Move data of the last connection
+    uint32_t hit_start_frame;
     uint32_t hit_first_active;
     uint32_t hit_last_active;
     uint32_t hit_damage;
