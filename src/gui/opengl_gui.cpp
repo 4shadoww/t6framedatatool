@@ -202,6 +202,7 @@ GLFWwindow *setup_gui() {
     glfwSetWindowPos(window, 0, 0);
     glfwShowWindow(window);
     glfwMakeContextCurrent(window);
+    glfwSwapInterval(1);
 
     if (!setup_graphics(window)) {
         log_error("setting up graphics context failed");
